@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manga English Studio - 英語学習漫画リーダー</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+            background-size: 16px 16px;
+            color: #111827;
+            margin: 0;
+        }
+        .font-comic {
+            font-family: 'Bangers', 'Inter', sans-serif;
+            letter-spacing: 0.06em;
+        }
+        /* Comic panel styling with screentone accent */
+        .comic-card {
+            background: #ffffff;
+            border: 3.5px solid #111827;
+            box-shadow: 6px 6px 0px #111827;
+            border-radius: 0.75rem;
+        }
+        .comic-bubble {
+            background: rgba(255, 255, 255, 0.98);
+            border: 3px solid #111827;
+            box-shadow: 4px 4px 0px #111827;
+            border-radius: 1.25rem;
+            position: relative;
+        }
+        .comic-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -11px;
+            left: 28px;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 11px solid #111827;
+        }
+        .comic-narration {
+            background: rgba(254, 249, 195, 0.98);
+            border: 3px solid #111827;
+            box-shadow: 4px 4px 0px #111827;
+            border-radius: 0.25rem;
+            background-image: radial-gradient(rgba(234, 179, 8, 0.16) 1px, transparent 1px);
+            background-size: 10px 10px;
+        }
+        .comic-btn {
+            border: 2.5px solid #111827;
+            box-shadow: 3px 3px 0px #111827;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .comic-btn:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0px #111827;
+        }
+        .comic-btn:active {
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0px #111827;
+        }
+        /* Clickable word styling */
+        .word-token {
+            display: inline-block;
+            cursor: pointer;
+            padding: 0 2px;
+            margin: 0 1px;
+            border-radius: 4px;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .word-token:hover {
+            background-color: #fde047;
+            color: #111827;
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+        }
+        .word-token.active-word {
+            background-color: #f59e0b;
+            color: #ffffff;
+            font-weight: 700;
+        }
+        /* Manga stage background */
+        #mangaStage {
+            background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+            background-size: 12px 12px;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            min-height: 480px;
+        }
+        #mangaStage.has-bg-image {
+            background-size: cover !important;
+            background-position: center !important;
+            background-repeat: no-repeat !important;
+            background-color: #0f172a !important;
+        }
+        .manga-frame {
+            border: 4px solid #111827;
+            box-shadow: 5px 5px 0px #111827;
+            border-radius: 0.5rem;
+        }
+        /* Popover animation */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(4px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .popover-animate {
+            animation: popIn 0.15s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white border-b-4 border-yellow-400 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="bg-yellow-400 text-slate-900 font-comic text-2xl px-3 py-1 rounded-lg border-2 border-white transform -rotate-2">
+                    MANGA
+                </span>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl leading-tight">Manga English Studio</h1>
+                    <p class="text-xs text-slate-300">単語をクリックして即座に意味・カタカナ読み・発音を確認！</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Toggle Katakana -->
+                <button id="toggleKatakanaBtn" class="comic-btn bg-blue-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+                    カタカナ読み: ON
+                </button>
+                <!-- Toggle Japanese Translation -->
+                <button id="toggleJaBtn" class="comic-btn bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+                    日本語訳: ON
+                </button>
+                <!-- Wordbook Modal Button -->
+                <button id="openWordbookBtn" class="comic-btn bg-yellow-400 text-slate-900 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+                    <span>📚 単語帳</span>
+                    <span id="wordbookCount" class="bg-slate-900 text-yellow-400 text-xs px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+                <!-- Points Badge & Hero Shop Button -->
+                <button id="openShopBtn" class="comic-btn bg-rose-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+                    <span>🛒 ヒーローショップ</span>
+                    <span id="headerPointsBadge" class="bg-yellow-300 text-slate-900 text-xs font-extrabold px-2 py-0.5 rounded-full">0 PT</span>
+                </button>
+                <!-- Collection Shelf Modal Button -->
+                <button id="openShelfBtn" class="comic-btn bg-purple-500 text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer flex items-center gap-1.5">
+                    <span>🏆 コレクション棚</span>
+                    <span id="shelfCountBadge" class="bg-yellow-300 text-slate-900 text-xs font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Manga Reader (8 cols on lg) -->
+        <section class="lg:col-span-8 flex flex-col gap-4 w-full">
+
+            <!-- Toolbar: Page Navigation & Background Upload -->
+            <div class="comic-card p-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <button id="prevPageBtn" class="comic-btn bg-slate-200 text-slate-900 font-bold px-3 py-1.5 rounded-lg text-sm disabled:opacity-40 cursor-pointer">
+                        ← 前へ
+                    </button>
+                    <span id="pageIndicator" class="font-extrabold text-sm sm:text-base px-2">
+                        Page 1 / 6
+                    </span>
+                    <button id="nextPageBtn" class="comic-btn bg-slate-200 text-slate-900 font-bold px-3 py-1.5 rounded-lg text-sm disabled:opacity-40 cursor-pointer">
+                        次へ →
+                    </button>
+                    <button id="readAllBtn" class="comic-btn bg-amber-400 text-slate-900 font-bold px-3 py-1.5 rounded-lg text-xs sm:text-sm cursor-pointer">
+                        🔊 全セリフ再生
+                    </button>
+                    <label class="flex items-center gap-1 bg-slate-100 border-2 border-slate-900 rounded-lg px-2 py-1 text-xs font-bold">
+                        <span>速度:</span>
+                        <select id="speechRateSelect" class="bg-transparent font-bold text-slate-900 outline-none cursor-pointer">
+                            <option value="0.5">0.5x</option>
+                            <option value="0.75">0.75x</option>
+                            <option value="0.95" selected>1.0x</option>
+                            <option value="1.25">1.25x</option>
+                            <option value="1.5">1.5x</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="comic-btn bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs sm:text-sm cursor-pointer">
+                        🖼️ 自分の画像を背景に読み込む
+                        <input id="bgImageInput" type="file" accept="image/*" class="hidden">
+                    </label>
+                    <button id="clearBgBtn" class="hidden comic-btn bg-rose-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs sm:text-sm cursor-pointer">
+                        背景を戻す
+                    </button>
+                </div>
+            </div>
+
+            <!-- Manga Stage -->
+            <div id="mangaStage" class="comic-card overflow-hidden bg-gradient-to-br from-slate-100 via-white to-blue-50 p-4 sm:p-6">
+                <!-- Semi-transparent overlay when a custom background image is loaded -->
+                <div id="bgOverlay" class="hidden absolute inset-0 bg-slate-900/35 pointer-events-none"></div>
+
+                <div class="relative z-10 flex flex-col gap-4">
+                    <!-- Scene Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 text-white px-4 py-2 rounded-xl border-2 border-yellow-400">
+                        <span id="sceneBadge" class="bg-yellow-400 text-slate-900 font-extrabold text-xs px-2.5 py-0.5 rounded-full">
+                            Chapter 1
+                        </span>
+                        <h2 id="sceneTitle" class="font-bold text-sm sm:text-base">
+                            Izuku's Origin
+                        </h2>
+                    </div>
+
+                    <!-- Story Progress Bar -->
+                    <div class="bg-white/85 backdrop-blur-xs border-2 border-slate-900 rounded-xl px-4 py-2 flex items-center gap-3 shadow-sm">
+                        <span class="text-xs font-extrabold text-slate-700 whitespace-nowrap">📖 物語の進行</span>
+                        <div class="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden border border-slate-900">
+                            <div id="storyProgressFill" class="h-full bg-yellow-400 transition-all duration-300" style="width: 16.6%;"></div>
+                        </div>
+                        <span id="storyProgressText" class="text-xs font-extrabold text-slate-900 whitespace-nowrap">1 / 6</span>
+                    </div>
+
+                    <!-- Story Intro / Summary Guide -->
+                    <div id="storyIntroBox" class="bg-indigo-50/85 border-2 border-indigo-400 rounded-xl px-4 py-3 text-sm text-indigo-950 font-bold leading-relaxed shadow-sm">
+                        <!-- Dynamically rendered -->
+                    </div>
+
+                    <!-- Dialogue / Panels Container -->
+                    <div id="panelsContainer" class="flex flex-col gap-4">
+                        <!-- Dynamically rendered panels -->
+                    </div>
+
+                    <!-- Mini Story Check & Next Scene CTA -->
+                    <div id="storyCheckBox" class="bg-emerald-50/85 border-2 border-emerald-500 rounded-xl p-4 shadow-sm flex flex-col gap-3">
+                        <!-- Dynamically rendered -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page Selector Dots -->
+            <div id="pageDots" class="flex flex-wrap items-center justify-center gap-2">
+                <!-- Dynamically rendered -->
+            </div>
+        </section>
+
+        <!-- Right Column: Built-in Dictionary Panel (4 cols on lg) -->
+        <aside class="lg:col-span-4 w-full lg:sticky lg:top-24 flex flex-col gap-4">
+            <div class="comic-card p-5 bg-white">
+                <div class="flex items-center justify-between border-b-2 border-slate-200 pb-3 mb-4">
+                    <h3 class="font-extrabold text-lg flex items-center gap-2">
+                        <span>📖</span> ワンクリック辞書
+                    </h3>
+                    <span class="text-xs font-bold bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full border border-yellow-300">
+                        内蔵データ
+                    </span>
+                </div>
+
+                <!-- Empty State -->
+                <div id="dictEmptyState" class="text-center py-8 text-slate-500">
+                    <div class="text-4xl mb-2">👆</div>
+                    <p class="font-bold text-sm">セリフの中の英単語をクリックすると</p>
+                    <p class="text-xs mt-1">ここに意味・カタカナ読み・発音・解説が表示されます。</p>
+                </div>
+
+                <!-- Word Details -->
+                <div id="dictContent" class="hidden flex flex-col gap-4">
+                    <div>
+                        <div class="flex items-baseline justify-between gap-2 flex-wrap">
+                            <h4 id="dictWord" class="text-2xl font-extrabold text-slate-900"></h4>
+                            <span id="dictPos" class="text-xs font-bold bg-slate-900 text-white px-2 py-0.5 rounded-md"></span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 mt-2">
+                            <span id="dictPhonetic" class="text-sm text-slate-500 font-mono"></span>
+                            <span id="dictKatakana" class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full border border-blue-300"></span>
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 border-2 border-yellow-300 rounded-xl p-3">
+                        <p class="text-xs font-bold text-yellow-800 mb-1">日本語の意味</p>
+                        <p id="dictMeaning" class="text-lg font-extrabold text-slate-900"></p>
+                    </div>
+
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-xl p-3">
+                        <p class="text-xs font-bold text-slate-600 mb-1">このシーンでのポイント</p>
+                        <p id="dictNote" class="text-sm text-slate-700 leading-relaxed"></p>
+                    </div>
+
+                    <div class="bg-emerald-50 border-2 border-emerald-300 rounded-xl p-3">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <p class="text-xs font-bold text-emerald-800">日常の例文</p>
+                            <button id="speakExampleBtn" class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-0.5 rounded-md cursor-pointer">
+                                🔊 聞く
+                            </button>
+                        </div>
+                        <p id="dictExampleEn" class="text-sm font-extrabold text-slate-900 leading-snug"></p>
+                        <p id="dictExampleKatakana" class="text-[11px] font-bold text-blue-700 mt-0.5"></p>
+                        <p id="dictExampleJa" class="text-xs text-slate-600 mt-0.5"></p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <button id="speakWordBtn" class="comic-btn flex-1 bg-blue-500 text-white font-bold py-2 px-3 rounded-xl text-sm cursor-pointer flex items-center justify-center gap-1.5">
+                            <span>🔊</span> 発音を聞く
+                        </button>
+                        <button id="saveWordBtn" class="comic-btn flex-1 bg-yellow-400 text-slate-900 font-bold py-2 px-3 rounded-xl text-sm cursor-pointer flex items-center justify-center gap-1.5">
+                            <span>⭐</span> 単語帳に保存
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Tip Box -->
+            <div class="bg-slate-900 text-white p-4 rounded-2xl border-2 border-slate-700 text-xs leading-relaxed">
+                <p class="font-bold text-yellow-400 mb-1">💡 学習のヒント</p>
+                <p>最初は「カタカナ読み」と「日本語訳」をONにして流れをつかみ、慣れてきたらOFFにして英語だけで読んでみましょう！</p>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Floating Popover Tooltip (Shown immediately next to clicked word) -->
+    <div id="wordPopover" class="hidden fixed z-50 max-w-xs w-64 comic-card p-3 bg-white popover-animate">
+        <div class="flex items-start justify-between gap-2 mb-1">
+            <div>
+                <span id="popWord" class="font-extrabold text-base text-slate-900"></span>
+                <span id="popPos" class="ml-1 text-[10px] font-bold bg-slate-900 text-white px-1.5 py-0.5 rounded"></span>
+            </div>
+            <button id="closePopoverBtn" class="text-slate-400 hover:text-slate-900 font-bold text-sm leading-none cursor-pointer" aria-label="閉じる">✕</button>
+        </div>
+        <div id="popKatakana" class="inline-block text-[11px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full mb-1.5"></div>
+        <p id="popMeaning" class="text-sm font-bold text-slate-900 leading-snug"></p>
+        <div id="popExampleBox" class="mt-2 pt-2 border-t border-slate-200">
+            <p id="popExampleEn" class="text-xs font-bold text-emerald-800 leading-snug"></p>
+            <p id="popExampleKatakana" class="text-[10px] font-bold text-blue-700 mt-0.5"></p>
+            <p id="popExampleJa" class="text-[11px] text-slate-600 mt-0.5"></p>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-yellow-400 border-2 border-yellow-400 font-bold text-sm px-5 py-2.5 rounded-full shadow-lg">
+    </div>
+
+    <!-- Wordbook & Flashcard Quiz Modal -->
+    <div id="wordbookModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="comic-card bg-white w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between border-b-4 border-yellow-400">
+                <h3 class="font-extrabold text-lg flex items-center gap-2">
+                    <span>📚</span> 単語帳 &amp; フラッシュカードクイズ
+                </h3>
+                <button id="closeWordbookBtn" class="text-slate-300 hover:text-white font-bold text-lg leading-none cursor-pointer" aria-label="閉じる">✕</button>
+            </div>
+            <div class="flex bg-slate-100 border-b-2 border-slate-200">
+                <button id="tabListBtn" class="flex-1 py-2.5 text-sm font-bold bg-white border-b-4 border-yellow-400 cursor-pointer">
+                    保存した単語
+                </button>
+                <button id="tabQuizBtn" class="flex-1 py-2.5 text-sm font-bold text-slate-600 cursor-pointer">
+                    4択クイズ（+2 PT）
+                </button>
+            </div>
+            <div id="savedWordsContainer" class="p-4 overflow-y-auto flex flex-col gap-2.5 flex-1">
+                <!-- Dynamically rendered saved words -->
+            </div>
+            <div id="quizContainer" class="hidden p-5 overflow-y-auto flex flex-col items-center justify-start gap-4 flex-1 text-center">
+                <!-- Dynamically rendered 4-choice quiz -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Academy Goods Shop Modal -->
+    <div id="shopModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="comic-card bg-white w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between border-b-4 border-rose-500">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h3 class="font-extrabold text-lg flex items-center gap-2">
+                        <span>🛒</span> 雄英購買部・ヒーローグッズショップ
+                    </h3>
+                    <span id="shopPointsDisplay" class="bg-yellow-400 text-slate-900 font-extrabold text-xs px-3 py-1 rounded-full border-2 border-white">
+                        所持ポイント: 0 PT
+                    </span>
+                </div>
+                <button id="closeShopBtn" class="text-slate-300 hover:text-white font-bold text-lg leading-none cursor-pointer" aria-label="閉じる">✕</button>
+            </div>
+            <div class="bg-amber-50 border-b-2 border-amber-200 px-5 py-2.5 text-xs font-bold text-amber-900 flex items-center justify-between gap-2 flex-wrap">
+                <span>💡 単語帳の4択クイズに正解すると <strong>+2 PT</strong> 獲得できます！</span>
+                <span id="ownedItemsSummary" class="text-emerald-800">獲得アイテム: 0 / 6</span>
+            </div>
+            <div id="shopItemsContainer" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1">
+                <!-- Dynamically rendered shop items -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Display Shelf Modal -->
+    <div id="shelfModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="comic-card bg-white w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between border-b-4 border-purple-400">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h3 class="font-extrabold text-lg flex items-center gap-2">
+                        <span>🏆</span> マイ・ヒーローコレクション棚
+                    </h3>
+                    <span id="shelfProgressText" class="bg-purple-400 text-slate-950 font-extrabold text-xs px-3 py-1 rounded-full border-2 border-white">
+                        ディスプレイ中: 0 / 6
+                    </span>
+                </div>
+                <button id="closeShelfBtn" class="text-slate-300 hover:text-white font-bold text-lg leading-none cursor-pointer" aria-label="閉じる">✕</button>
+            </div>
+            <div class="bg-purple-50 border-b-2 border-purple-200 px-5 py-2.5 text-xs font-bold text-purple-950 flex items-center justify-between gap-2 flex-wrap">
+                <span>✨ ショップで買ったアイテムがここに飾られます！クリックで詳細をチェックできます。</span>
+                <button id="jumpToShopFromShelfBtn" class="comic-btn bg-rose-500 text-white text-xs font-extrabold px-3 py-1 rounded-lg cursor-pointer">
+                    🛒 ショップへ行く
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto flex flex-col gap-4 flex-1 bg-gradient-to-b from-slate-100 to-amber-50/50">
+                <div id="shelfItemsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- Dynamically rendered displayed items -->
+                </div>
+                <div id="shelfInspectCard" class="hidden comic-card p-4 bg-white border-purple-500">
+                    <!-- Dynamically rendered inspected item detail -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 2. COMPLETE BUILT-IN DICTIONARY (WITH DAILY EXAMPLE SENTENCES)
+        // ============================================================
+        const DICTIONARY = {
+            "about": { pos: "副詞", katakana: "アバウト", phonetic: "/əˈbaʊt/", meaning: "約、およそ", note: "数字の前で「だいたい〜」を表します。", exampleEn: "It takes about ten minutes.", exampleKatakana: "イット テイクス アバウト テン ミニッツ。", exampleJa: "約10分かかります。" },
+            "eighty": { pos: "数詞", katakana: "エイティ", phonetic: "/ˈeɪti/", meaning: "80", note: "about eighty percent で「約80%」。", exampleEn: "I got eighty points on the test.", exampleKatakana: "アイ ガット エイティ ポインツ オン ザ テスト。", exampleJa: "テストで80点を取りました。" },
+            "percent": { pos: "名詞", katakana: "パーセント", phonetic: "/pərˈsɛnt/", meaning: "パーセント、割合", note: "百分率を表します。", exampleEn: "My phone battery is at fifty percent.", exampleKatakana: "マイ フォン バッテリー イズ アット フィフティ パーセント。", exampleJa: "スマホの電池残量は50%です。" },
+            "of": { pos: "前置詞", katakana: "オブ", phonetic: "/ʌv/", meaning: "〜の", note: "所属や全体の中の一部を表します。", exampleEn: "I drank a cup of tea.", exampleKatakana: "アイ ドランク ア カップ オブ ティー。", exampleJa: "紅茶を1杯飲みました。" },
+            "the": { pos: "冠詞", katakana: "ザ", phonetic: "/ðə/", meaning: "その（定冠詞）", note: "特定のものを指すときにつけます。", exampleEn: "Please open the window.", exampleKatakana: "プリーズ オープン ザ ウィンドウ。", exampleJa: "窓を開けてください。" },
+            "world": { pos: "名詞", katakana: "ワールド", phonetic: "/wɜːrld/", meaning: "世界", note: "world population で「世界人口」。", exampleEn: "I want to travel around the world.", exampleKatakana: "アイ ウォント トゥ トラベル アラウンド ザ ワールド。", exampleJa: "世界中を旅したいです。" },
+            "population": { pos: "名詞", katakana: "ポピュレーション", phonetic: "/ˌpɒpjʊˈleɪʃən/", meaning: "人口", note: "世界や地域の総人数です。", exampleEn: "Our town has a small population.", exampleKatakana: "アワー タウン ハズ ア スモール ポピュレーション。", exampleJa: "私たちの町は人口が少ないです。" },
+            "has": { pos: "動詞", katakana: "ハズ", phonetic: "/hæz/", meaning: "持っている", note: "have の三人称単数現在形。", exampleEn: "She has a cute cat.", exampleKatakana: "シー ハズ ア キュート キャット。", exampleJa: "彼女はかわいい猫を飼っています。" },
+            "a": { pos: "冠詞", katakana: "ア", phonetic: "/ə/", meaning: "1つの（不定冠詞）", note: "不特定の名詞の前につけます。", exampleEn: "I bought a new notebook.", exampleKatakana: "アイ ボート ア ニュー ノートブック。", exampleJa: "新しいノートを1冊買いました。" },
+            "superpower": { pos: "名詞", katakana: "スーパーパワー", phonetic: "/ˈsuːpərˌpaʊər/", meaning: "超能力", note: "ヒーロー作品でよく使われる単語です。", exampleEn: "If I had a superpower, I would fly.", exampleKatakana: "イフ アイ ハッド ア スーパーパワー、アイ ウッド フライ。", exampleJa: "超能力があったら空を飛びたいな。" },
+            "called": { pos: "動詞", katakana: "コールド", phonetic: "/kɔːld/", meaning: "〜と呼ばれる", note: "call の過去分詞。", exampleEn: "I have a friend called Ken.", exampleKatakana: "アイ ハヴ ア フレンド コールド ケン。", exampleJa: "ケンという友達がいます。" },
+            "quirk": { pos: "名詞", katakana: "クワーク", phonetic: "/kwɜːrk/", meaning: "個性（特殊能力）", note: "ヒロアカ世界での「個性」の公式英訳！", exampleEn: "Everyone has their own quirk.", exampleKatakana: "エヴリワン ハズ ゼア オウン クワーク。", exampleJa: "誰もがそれぞれの個性を持っています。" },
+            "it": { pos: "代名詞", katakana: "イット", phonetic: "/ɪt/", meaning: "それは、状況は", note: "ここでは全体の状況を指します。", exampleEn: "It is sunny today.", exampleKatakana: "イット イズ サニー トゥデイ。", exampleJa: "今日は晴れです。" },
+            "is": { pos: "動詞", katakana: "イズ", phonetic: "/ɪz/", meaning: "〜である", note: "be動詞の現在形。", exampleEn: "This bus is very fast.", exampleKatakana: "ディス バス イズ ヴェリー ファスト。", exampleJa: "このバスはとても速いです。" },
+            "fine": { pos: "形容詞", katakana: "ファイン", phonetic: "/faɪn/", meaning: "大丈夫、問題ない", note: "体調や状況を聞くときにもよく使います。", exampleEn: "I am fine, thank you.", exampleKatakana: "アイ アム ファイン、サンキュー。", exampleJa: "元気です、ありがとう。" },
+            "now": { pos: "副詞", katakana: "ナウ", phonetic: "/naʊ/", meaning: "今、もう", note: "現在や直近の時点を示します。", exampleEn: "I am doing my homework now.", exampleKatakana: "アイ アム ドゥーイング マイ ホームワーク ナウ。", exampleJa: "今、宿題をしています。" },
+            "why": { pos: "疑問詞", katakana: "ホワイ", phonetic: "/waɪ/", meaning: "なぜ、どうして", note: "理由を尋ねる言葉です。", exampleEn: "Why are you smiling?", exampleKatakana: "ホワイ アー ユー スマイリング？", exampleJa: "どうしてニコニコしているの？" },
+            "because": { pos: "接続詞", katakana: "ビコーズ", phonetic: "/bɪˈkɔːz/", meaning: "なぜなら〜だから", note: "Why? の答えとしてよく使われます。", exampleEn: "I stayed home because it rained.", exampleKatakana: "アイ ステイド ホーム ビコーズ イット レインド。", exampleJa: "雨が降ったので家にいました。" },
+            "i": { pos: "代名詞", katakana: "アイ", phonetic: "/aɪ/", meaning: "私（僕）", note: "一人称の主語です。", exampleEn: "I like listening to music.", exampleKatakana: "アイ ライク リスニング トゥ ミュージック。", exampleJa: "私は音楽を聴くのが好きです。" },
+            "am": { pos: "動詞", katakana: "アム", phonetic: "/æm/", meaning: "〜である、いる", note: "I と一緒に使う be動詞。", exampleEn: "I am ready to go.", exampleKatakana: "アイ アム レディ トゥ ゴー。", exampleJa: "行く準備ができています。" },
+            "here": { pos: "副詞", katakana: "ヒア", phonetic: "/hɪər/", meaning: "ここに", note: "場所を指す基本的な副詞です。", exampleEn: "Come here and look at this.", exampleKatakana: "カム ヒア アンド ルック アット ディス。", exampleJa: "こっちに来てこれを見て。" },
+            "even": { pos: "副詞", katakana: "イーヴン", phonetic: "/ˈiːvən/", meaning: "〜でさえ、たとえ〜でも", note: "強調を表す副詞です。", exampleEn: "Even a child knows that song.", exampleKatakana: "イーヴン ア チャイルド ノウズ ザット ソング。", exampleJa: "子どもでもその歌を知っています。" },
+            "without": { pos: "前置詞", katakana: "ウィザウト", phonetic: "/wɪˈðaʊt/", meaning: "〜なしで", note: "〜がない状態で、という意味になります。", exampleEn: "I drink coffee without sugar.", exampleKatakana: "アイ ドリンク コーヒー ウィザウト シュガー。", exampleJa: "砂糖なしでコーヒーを飲みます。" },
+            "can": { pos: "助動詞", katakana: "キャン", phonetic: "/kæn/", meaning: "〜できる", note: "可能性や能力を表します。", exampleEn: "Can you ride a bike?", exampleKatakana: "キャン ユー ライド ア バイク？", exampleJa: "自転車に乗れますか？" },
+            "become": { pos: "動詞", katakana: "ビカム", phonetic: "/bɪˈkʌm/", meaning: "〜になる", note: "将来の目標などを語るときによく使います。", exampleEn: "It is becoming cold outside.", exampleKatakana: "イット イズ ビカミング コールド アウトサイド。", exampleJa: "外が寒くなってきています。" },
+            "hero": { pos: "名詞", katakana: "ヒーロー", phonetic: "/ˈhɪəroʊ/", meaning: "ヒーロー、英雄", note: "人を助ける頼もしい存在を指します。", exampleEn: "My dad is my everyday hero.", exampleKatakana: "マイ ダッド イズ マイ エヴリデイ ヒーロー。", exampleJa: "お父さんは僕にとって毎日のヒーローです。" },
+            "like": { pos: "前置詞", katakana: "ライク", phonetic: "/laɪk/", meaning: "〜のような", note: "動詞の「好き」ではなく比較の「ような」。", exampleEn: "It looks like rain today.", exampleKatakana: "イット ルックス ライク レイン トゥデイ。", exampleJa: "今日は雨が降りそうです。" },
+            "you": { pos: "代名詞", katakana: "ユー", phonetic: "/juː/", meaning: "あなた、君", note: "二人称の代名詞です。", exampleEn: "You did a great job!", exampleKatakana: "ユー ディッド ア グレイト ジョブ！", exampleJa: "よくやったね！" },
+            "an": { pos: "冠詞", katakana: "アン", phonetic: "/æn/", meaning: "1つの（不定冠詞）", note: "母音で始まる単語の前につけます。", exampleEn: "I ate an apple for breakfast.", exampleKatakana: "アイ エイト アン アップル フォー ブレックファスト。", exampleJa: "朝ごはんにりんごを1つ食べました。" },
+            "injury": { pos: "名詞", katakana: "インジャリー", phonetic: "/ˈɪndʒəri/", meaning: "傷、負傷", note: "ケガや負傷を表す名詞です。", exampleEn: "His injury is getting better.", exampleKatakana: "ヒズ インジャリー イズ ゲッティング ベター。", exampleJa: "彼のケガは良くなってきています。" },
+            "from": { pos: "前置詞", katakana: "フロム", phonetic: "/frɒm/", meaning: "〜からの", note: "起点や時期を表します。", exampleEn: "I got a message from my friend.", exampleKatakana: "アイ ガット ア メッセージ フロム マイ フレンド。", exampleJa: "友達からメッセージが届きました。" },
+            "five": { pos: "数詞", katakana: "ファイヴ", phonetic: "/faɪv/", meaning: "5", note: "基本的な数字です。", exampleEn: "Let's meet in five minutes.", exampleKatakana: "レッツ ミート イン ファイヴ ミニッツ。", exampleJa: "5分後に会いましょう。" },
+            "years": { pos: "名詞", katakana: "イヤーズ", phonetic: "/jɪərz/", meaning: "年（複数形）", note: "year の複数形です。", exampleEn: "I have lived here for two years.", exampleKatakana: "アイ ハヴ リヴド ヒア フォー トゥー イヤーズ。", exampleJa: "ここに2年間住んでいます。" },
+            "ago": { pos: "副詞", katakana: "アゴー", phonetic: "/əˈɡoʊ/", meaning: "〜前に", note: "過去の時間を表します。", exampleEn: "I watched that movie two days ago.", exampleKatakana: "アイ ウォッチト ザット ムービー トゥー デイズ アゴー。", exampleJa: "2日前にその映画を観ました。" },
+            "limits": { pos: "動詞", katakana: "リミッツ", phonetic: "/ˈlɪmɪts/", meaning: "制限する", note: "limit の三人称単数現在形。", exampleEn: "This app limits screen time.", exampleKatakana: "ディス アプリ リミッツ スクリーン タイム。", exampleJa: "このアプリは画面を見る時間を制限します。" },
+            "my": { pos: "代名詞", katakana: "マイ", phonetic: "/maɪ/", meaning: "私の、僕の", note: "所有格の代名詞です。", exampleEn: "Where is my bag?", exampleKatakana: "ホエア イズ マイ バッグ？", exampleJa: "僕のカバンはどこ？" },
+            "time": { pos: "名詞", katakana: "タイム", phonetic: "/taɪm/", meaning: "時間", note: "日常会話でとてもよく使います。", exampleEn: "What time is it now?", exampleKatakana: "ホワット タイム イズ イット ナウ？", exampleJa: "今、何時ですか？" },
+            "to": { pos: "前置詞", katakana: "トゥ", phonetic: "/tuː/", meaning: "〜へ、〜まで", note: "方向や到達点を示します。", exampleEn: "I walk to school every morning.", exampleKatakana: "アイ ウォーク トゥ スクール エヴリ モーニング。", exampleJa: "毎朝歩いて学校へ行きます。" },
+            "three": { pos: "数詞", katakana: "スリー", phonetic: "/θriː/", meaning: "3", note: "基本的な数字です。", exampleEn: "I need three pencils.", exampleKatakana: "アイ ニード スリー ペンシルズ。", exampleJa: "鉛筆が3本必要です。" },
+            "hours": { pos: "名詞", katakana: "アワーズ", phonetic: "/ˈaʊərz/", meaning: "時間（複数形）", note: "最初の h は発音しません。", exampleEn: "We studied for three hours.", exampleKatakana: "ウィ スタディッド フォー スリー アワーズ。", exampleJa: "私たちは3時間勉強しました。" },
+            "day": { pos: "名詞", katakana: "デイ", phonetic: "/deɪ/", meaning: "日、1日", note: "today や every day などに応用できます。", exampleEn: "Have a nice day!", exampleKatakana: "ハヴ ア ナイス デイ！", exampleJa: "良い一日を！" },
+            "pros": { pos: "名詞", katakana: "プロズ", phonetic: "/proʊz/", meaning: "プロ", note: "professional の略です。", exampleEn: "The pros practice every single day.", exampleKatakana: "ザ プロズ プラクティス エヴリ シングル デイ。", exampleJa: "プロたちは毎日欠かさず練習します。" },
+            "always": { pos: "副詞", katakana: "オールウェイズ", phonetic: "/ˈɔːlweɪz/", meaning: "いつも、常に", note: "頻度を表す副詞です。", exampleEn: "She always smiles at everyone.", exampleKatakana: "シー オールウェイズ スマイルズ アット エヴリワン。", exampleJa: "彼女はいつもみんなに笑顔を向けます。" },
+            "risk": { pos: "動詞", katakana: "リスク", phonetic: "/rɪsk/", meaning: "危険にさらす、懸ける", note: "危険を冒すという意味で使います。", exampleEn: "Don't risk losing your important data.", exampleKatakana: "ドント リスク ルージング ユア インポータント データ。", exampleJa: "大切なデータを失う危険を冒さないで。" },
+            "their": { pos: "代名詞", katakana: "ゼア", phonetic: "/ðɛər/", meaning: "彼らの", note: "they の所有格です。", exampleEn: "They forgot their umbrellas.", exampleKatakana: "ゼイ フォーゴット ゼア アンブレラズ。", exampleJa: "彼らは傘を忘れました。" },
+            "lives": { pos: "名詞", katakana: "ライヴズ", phonetic: "/laɪvz/", meaning: "命、生活（複数形）", note: "life の複数形です。", exampleEn: "Books can change our lives.", exampleKatakana: "ブックス キャン チェンジ アワー ライヴズ。", exampleJa: "本は私たちの人生を変えることがあります。" },
+            "must": { pos: "助動詞", katakana: "マスト", phonetic: "/mʌst/", meaning: "〜しなければならない", note: "強い義務を表します。", exampleEn: "We must hurry to catch the train.", exampleKatakana: "ウィ マスト ハリー トゥ キャッチ ザ トレイン。", exampleJa: "電車に間に合うよう急がないといけません。" },
+            "face": { pos: "動詞", katakana: "フェイス", phonetic: "/feɪs/", meaning: "直面する、向き合う", note: "問題や現実に向き合うときに使います。", exampleEn: "Let's face the problem together.", exampleKatakana: "レッツ フェイス ザ プロブレム トゥゲザー。", exampleJa: "一緒にその問題に向き合おう。" },
+            "reality": { pos: "名詞", katakana: "リアリティ", phonetic: "/riˈælɪti/", meaning: "現実", note: "想像や夢に対する「現実」です。", exampleEn: "The reality was better than I expected.", exampleKatakana: "ザ リアリティ ワズ ベター ザン アイ イクスペクティッド。", exampleJa: "現実は予想していたより良かったです。" },
+            "young": { pos: "形容詞", katakana: "ヤング", phonetic: "/jʌŋ/", meaning: "若い", note: "年齢が若いことを表します。", exampleEn: "He started playing piano when he was young.", exampleKatakana: "ヒー スターティッド プレイング ピアノ ウェン ヒー ワズ ヤング。", exampleJa: "彼は若い頃にピアノを弾き始めました。" },
+            "boy": { pos: "名詞", katakana: "ボーイ", phonetic: "/bɔɪ/", meaning: "少年、男の子", note: "男の子を表す基本単語です。", exampleEn: "That boy is my cousin.", exampleKatakana: "ザット ボーイ イズ マイ カズン。", exampleJa: "あの男の子は僕のいとこです。" },
+            "secret": { pos: "名詞", katakana: "シークレット", phonetic: "/ˈsiːkrɪt/", meaning: "秘密", note: "内緒にしていることです。", exampleEn: "Can you keep a secret?", exampleKatakana: "キャン ユー キープ ア シークレット？", exampleJa: "秘密を守れる？" },
+            "symbol": { pos: "名詞", katakana: "シンボル", phonetic: "/ˈsɪmbəl/", meaning: "象徴", note: "何かを表す目印や象徴です。", exampleEn: "The dove is a symbol of peace.", exampleKatakana: "ザ ダヴ イズ ア シンボル オブ ピース。", exampleJa: "ハトは平和の象徴です。" },
+            "peace": { pos: "名詞", katakana: "ピース", phonetic: "/piːs/", meaning: "平和、穏やかさ", note: "争いのない平和な状態です。", exampleEn: "I hope for peace around the world.", exampleKatakana: "アイ ホープ フォー ピース アラウンド ザ ワールド。", exampleJa: "世界中の平和を願っています。" },
+            "shook": { pos: "動詞", katakana: "シュック", phonetic: "/ʃʊk/", meaning: "揺さぶった、振った", note: "shake の過去形。", exampleEn: "We shook hands after the game.", exampleKatakana: "ウィ シュック ハンズ アフター ザ ゲーム。", exampleJa: "試合後に私たちは握手をしました。" },
+            "izuku": { pos: "固有名詞", katakana: "イズク", phonetic: "/ˈiːzuːkuː/", meaning: "出久（緑谷出久）", note: "本作の主人公の名前です。", exampleEn: "Izuku writes notes about heroes.", exampleKatakana: "イズク ライツ ノーツ アバウト ヒーローズ。", exampleJa: "出久はヒーローについてのメモを書きます。" },
+            "his": { pos: "代名詞", katakana: "ヒズ", phonetic: "/hɪz/", meaning: "彼の", note: "he の所有格です。", exampleEn: "His room is always clean.", exampleKatakana: "ヒズ ルーム イズ オールウェイズ クリーン。", exampleJa: "彼の部屋はいつもきれいです。" },
+            "core": { pos: "名詞", katakana: "コア", phonetic: "/kɔːr/", meaning: "芯、中心", note: "物事の中心や心の芯を表します。", exampleEn: "Honesty is at the core of friendship.", exampleKatakana: "オネスティ イズ アット ザ コア オブ フレンドシップ。", exampleJa: "誠実さは友情の核にあります。" },
+            "suddenly": { pos: "副詞", katakana: "サドゥンリー", phonetic: "/ˈsʌdənli/", meaning: "突然", note: "急に何かが起きたときに使います。", exampleEn: "It suddenly started to snow.", exampleKatakana: "イット サドゥンリー スターティッド トゥ スノウ。", exampleJa: "突然、雪が降り始めました。" },
+            "giant": { pos: "形容詞", katakana: "ジャイアント", phonetic: "/ˈdʒaɪənt/", meaning: "巨大な", note: "とても大きい様子を表します。", exampleEn: "We saw a giant tree in the park.", exampleKatakana: "ウィ ソー ア ジャイアント ツリー イン ザ パーク。", exampleJa: "公園で巨大な木を見ました。" },
+            "sludge": { pos: "名詞", katakana: "スラッジ", phonetic: "/slʌdʒ/", meaning: "ヘドロ、泥", note: "ドロッとした泥や沈殿物を指します。", exampleEn: "Mud and sludge covered the road.", exampleKatakana: "マッド アンド スラッジ カバード ザ ロード。", exampleJa: "泥とヘドロが道路を覆っていました。" },
+            "villain": { pos: "名詞", katakana: "ヴィラン", phonetic: "/ˈvɪlən/", meaning: "悪役、ヴィラン", note: "物語の悪役や敵役を指します。", exampleEn: "The villain in that movie is funny.", exampleKatakana: "ザ ヴィラン イン ザット ムービー イズ ファニー。", exampleJa: "その映画の悪役はおもしろいです。" },
+            "captured": { pos: "動詞", katakana: "キャプチャード", phonetic: "/ˈkæptʃərd/", meaning: "捕らえた、撮影した", note: "capture の過去形。", exampleEn: "The photo captured a nice sunset.", exampleKatakana: "ザ フォト キャプチャード ア ナイス サンセット。", exampleJa: "その写真はきれいな夕焼けをとらえました。" },
+            "bakugo": { pos: "固有名詞", katakana: "バクゴー", phonetic: "/bɑːˈkuːɡoʊ/", meaning: "爆豪（爆豪勝己）", note: "出久の幼なじみの名前です。", exampleEn: "Bakugo runs really fast.", exampleKatakana: "バクゴー ランズ リアリー ファスト。", exampleJa: "爆豪はとても速く走ります。" },
+            "in": { pos: "前置詞", katakana: "イン", phonetic: "/ɪn/", meaning: "〜の中で", note: "場所や期間を表す基本の前置詞です。", exampleEn: "My keys are in my pocket.", exampleKatakana: "マイ キーズ アー イン マイ ポケット。", exampleJa: "鍵はポケットの中にあります。" },
+            "shopping": { pos: "名詞", katakana: "ショッピング", phonetic: "/ˈʃɒpɪŋ/", meaning: "買い物", note: "go shopping で「買い物に行く」。", exampleEn: "Let's go shopping this weekend.", exampleKatakana: "レッツ ゴー ショッピング ディス ウィークエンド。", exampleJa: "今週末、買い物に行きましょう。" },
+            "street": { pos: "名詞", katakana: "ストリート", phonetic: "/striːt/", meaning: "通り、街路", note: "道の名前などによく使われます。", exampleEn: "A bakery is down the street.", exampleKatakana: "ア ベーカリー イズ ダウン ザ ストリート。", exampleJa: "パン屋さんはこの通りを少し行ったところにあります。" },
+            "legs": { pos: "名詞", katakana: "レッグズ", phonetic: "/lɛɡz/", meaning: "足（複数形）", note: "leg の複数形です。", exampleEn: "My legs are tired after walking.", exampleKatakana: "マイ レッグズ アー タイアード アフター ウォーキング。", exampleJa: "歩いたあとで足が疲れています。" },
+            "just": { pos: "副詞", katakana: "ジャスト", phonetic: "/dʒʌst/", meaning: "ちょうど、たった今", note: "会話でとてもよく使う便利な副詞です。", exampleEn: "I just finished my lunch.", exampleKatakana: "アイ ジャスト フィニッシュト マイ ランチ。", exampleJa: "ちょうど昼ごはんを食べ終えたところです。" },
+            "moved": { pos: "動詞", katakana: "ムーヴド", phonetic: "/muːvd/", meaning: "動いた／引っ越した", note: "「移動する」だけでなく「引っ越す」にも使います。", exampleEn: "We moved to a new house last month.", exampleKatakana: "ウィ ムーヴド トゥ ア ニュー ハウス ラスト マンス。", exampleJa: "先月、新しい家に引っ越しました。" },
+            "on": { pos: "前置詞", katakana: "オン", phonetic: "/ɒn/", meaning: "〜の上で、〜に", note: "接触や曜日・日付などを表します。", exampleEn: "Your book is on the desk.", exampleKatakana: "ユア ブック イズ オン ザ デスク。", exampleJa: "あなたの本は机の上にあります。" },
+            "own": { pos: "形容詞", katakana: "オウン", phonetic: "/oʊn/", meaning: "自分自身の", note: "my own 〜 で「私自身の〜」。", exampleEn: "I made this cake on my own.", exampleKatakana: "アイ メイド ディス ケーキ オン マイ オウン。", exampleJa: "このケーキは自分で作りました。" },
+            "looked": { pos: "動詞", katakana: "ルックト", phonetic: "/lʊkt/", meaning: "見た、〜に見えた", note: "look の過去形。", exampleEn: "You looked happy this morning.", exampleKatakana: "ユー ルックト ハッピー ディス モーニング。", exampleJa: "今朝はうれしそうに見えたよ。" },
+            "needed": { pos: "動詞", katakana: "ニーディッド", phonetic: "/ˈniːdɪd/", meaning: "必要とした", note: "need の過去形。", exampleEn: "I needed some water after running.", exampleKatakana: "アイ ニーディッド サム ウォーター アフター ランニング。", exampleJa: "走ったあとに水が必要でした。" },
+            "help": { pos: "名詞", katakana: "ヘルプ", phonetic: "/hɛlp/", meaning: "助け、手伝い", note: "困ったときに助けを求める言葉です。", exampleEn: "Thank you for your help!", exampleKatakana: "サンキュー フォー ユア ヘルプ！", exampleJa: "手伝ってくれてありがとう！" },
+            "go": { pos: "動詞", katakana: "ゴー", phonetic: "/ɡoʊ/", meaning: "行く", note: "移動を表す最も基本的な動詞です。", exampleEn: "Let's go to the park!", exampleKatakana: "レッツ ゴー トゥ ザ パーク！", exampleJa: "公園に行こう！" },
+            "beyond": { pos: "前置詞", katakana: "ビヨンド", phonetic: "/bɪˈjɒnd/", meaning: "〜を超えて、〜の向こうに", note: "範囲や限界を超えるイメージです。", exampleEn: "There is a station beyond that hill.", exampleKatakana: "ゼア イズ ア ステーション ビヨンド ザット ヒル。", exampleJa: "あの丘の向こうに駅があります。" },
+            "your": { pos: "代名詞", katakana: "ユア", phonetic: "/jʊər/", meaning: "あなたの、君の", note: "you の所有格です。", exampleEn: "What is your favorite food?", exampleKatakana: "ホワット イズ ユア フェイバリット フード？", exampleJa: "好きな食べ物は何ですか？" },
+            "detroit": { pos: "固有名詞", katakana: "デトロイト", phonetic: "/dɪˈtrɔɪt/", meaning: "デトロイト", note: "アメリカの都市の名前です。", exampleEn: "Detroit is a city in the United States.", exampleKatakana: "デトロイト イズ ア シティ イン ザ ユナイテッド ステイツ。", exampleJa: "デトロイトはアメリカにある都市です。" },
+            "smash": { pos: "動詞", katakana: "スマッシュ", phonetic: "/smæʃ/", meaning: "粉々に壊す、打ち砕く", note: "強い力で打ち砕くニュアンスです。", exampleEn: "Be careful not to smash the glass.", exampleKatakana: "ビー ケアフル ノット トゥ スマッシュ ザ グラス。", exampleJa: "グラスを割らないように気をつけて。" },
+            "me": { pos: "代名詞", katakana: "ミー", phonetic: "/miː/", meaning: "私を、僕に", note: "I の目的格です。", exampleEn: "Please tell me your name.", exampleKatakana: "プリーズ テル ミー ユア ネーム。", exampleJa: "あなたの名前を教えてください。" },
+            "man": { pos: "名詞", katakana: "マン", phonetic: "/mæn/", meaning: "男性、人", note: "大人の男性や人を表します。", exampleEn: "That man is our new teacher.", exampleKatakana: "ザット マン イズ アワー ニュー ティーチャー。", exampleJa: "あの男性は私たちの新しい先生です。" },
+            "power": { pos: "名詞", katakana: "パワー", phonetic: "/ˈpaʊər/", meaning: "力、電力", note: "体力やパワーを表す身近な単語です。", exampleEn: "Solar power is clean energy.", exampleKatakana: "ソーラー パワー イズ クリーン エナジー。", exampleJa: "太陽光発電はクリーンなエネルギーです。" },
+            "one": { pos: "数詞", katakana: "ワン", phonetic: "/wʌn/", meaning: "1、ひとつ", note: "基本的な数字です。", exampleEn: "I want one more cup of coffee.", exampleKatakana: "アイ ウォント ワン モア カップ オブ コーヒー。", exampleJa: "コーヒーをもう1杯飲みたいです。" },
+            "for": { pos: "前置詞", katakana: "フォー", phonetic: "/fɔːr/", meaning: "〜のために", note: "目的や理由を表す基本の前置詞です。", exampleEn: "This gift is for you.", exampleKatakana: "ディス ギフト イズ フォー ユー。", exampleJa: "このプレゼントはあなたのためです。" },
+            "all": { pos: "代名詞", katakana: "オール", phonetic: "/ɔːl/", meaning: "すべて、みんな", note: "全体を指す便利な言葉です。", exampleEn: "All students passed the exam.", exampleKatakana: "オール スチューデンツ パスト ジ イグザム。", exampleJa: "生徒全員が試験に合格しました。" },
+            "torch": { pos: "名詞", katakana: "トーチ", phonetic: "/tɔːrtʃ/", meaning: "たいまつ、懐中電灯", note: "暗闇を照らす明かりのことです。", exampleEn: "Take a torch when you walk in the dark.", exampleKatakana: "テイク ア トーチ ウェン ユー ウォーク イン ザ ダーク。", exampleJa: "暗い道を歩くときは懐中電灯を持っていきなさい。" },
+            "passed": { pos: "動詞", katakana: "パスト", phonetic: "/pæst/", meaning: "渡した、通り過ぎた", note: "pass の過去形・過去分詞。", exampleEn: "Please pass me the salt.", exampleKatakana: "プリーズ パス ミー ザ ソルト。", exampleJa: "塩を取ってください。" },
+            "person": { pos: "名詞", katakana: "パーソン", phonetic: "/ˈpɜːrsən/", meaning: "人", note: "一人ひとりの「人」を表します。", exampleEn: "She is a very kind person.", exampleKatakana: "シー イズ ア ヴェリー カインド パーソン。", exampleJa: "彼女はとても優しい人です。" },
+            "will": { pos: "助動詞", katakana: "ウィル", phonetic: "/wɪl/", meaning: "〜するつもりだ、〜だろう", note: "未来のことや意志を表します。", exampleEn: "I will call you tonight.", exampleKatakana: "アイ ウィル コール ユー トゥナイト。", exampleJa: "今夜、あなたに電話します。" },
+            "accept": { pos: "動詞", katakana: "アクセプト", phonetic: "/əkˈsɛpt/", meaning: "受け入れる、承諾する", note: "誘いや提案を受け入れるときに使います。", exampleEn: "I gladly accept your invitation.", exampleKatakana: "アイ グラッドリー アクセプト ユア インビテーション。", exampleJa: "お誘いを喜んでお受けします。" },
+            "this": { pos: "代名詞", katakana: "ディス", phonetic: "/ðɪs/", meaning: "この、これ", note: "近くにあるものを指します。", exampleEn: "This is my favorite song.", exampleKatakana: "ディス イズ マイ フェイバリット ソング。", exampleJa: "これは私のお気に入りの曲です。" },
+            "with": { pos: "前置詞", katakana: "ウィズ", phonetic: "/wɪð/", meaning: "〜と一緒に、〜を持って", note: "一緒に行動したり道具を使ったりするときに便利です。", exampleEn: "I went to the library with my sister.", exampleKatakana: "アイ ウェント トゥ ザ ライブラリー ウィズ マイ シスター。", exampleJa: "妹と一緒に図書館へ行きました。" },
+            "heart": { pos: "名詞", katakana: "ハート", phonetic: "/hɑːrt/", meaning: "心、心臓", note: "気持ちや感情を表す言葉です。", exampleEn: "She has a warm heart.", exampleKatakana: "シー ハズ ア ウォーム ハート。", exampleJa: "彼女は温かい心を持っています。" },
+            "be": { pos: "動詞", katakana: "ビー", phonetic: "/biː/", meaning: "〜である、いる", note: "be動詞の原形です。", exampleEn: "Please be quiet in the library.", exampleKatakana: "プリーズ ビー クワイエット イン ザ ライブラリー。", exampleJa: "図書館では静かにしてください。" },
+            "strong": { pos: "形容詞", katakana: "ストロング", phonetic: "/strɒŋ/", meaning: "強い、丈夫な", note: "力強さや頑丈さを表します。", exampleEn: "You need strong legs to run a marathon.", exampleKatakana: "ユー ニード ストロング レッグズ トゥ ラン ア マラソン。", exampleJa: "マラソンを走るには強い足が必要です。" },
+            "vessel": { pos: "名詞", katakana: "ヴェッセル", phonetic: "/ˈvɛsəl/", meaning: "器、容器", note: "液体や何かを入れる器を表します。", exampleEn: "A clay vessel kept the water cool.", exampleKatakana: "ア クレイ ヴェッセル ケプト ザ ウォーター クール。", exampleJa: "粘土の器が水を冷たく保っていました。" },
+            "trained": { pos: "動詞", katakana: "トレインド", phonetic: "/treɪnd/", meaning: "訓練した、鍛えた", note: "train の過去形・過去分詞。", exampleEn: "They trained hard for the match.", exampleKatakana: "ゼイ トレインド ハード フォー ザ マッチ。", exampleJa: "彼らは試合のために一生懸命練習しました。" },
+            "hard": { pos: "副詞", katakana: "ハード", phonetic: "/hɑːrd/", meaning: "一生懸命に、熱心に", note: "study hard / work hard でよく使います。", exampleEn: "I will study hard for the next test.", exampleKatakana: "アイ ウィル スタディ ハード フォー ザ ネクスト テスト。", exampleJa: "次のテストに向けて一生懸命勉強します。" },
+            "clean": { pos: "動詞", katakana: "クリーン", phonetic: "/kliːn/", meaning: "掃除する、きれいにする", note: "部屋や場所をきれいにするときに使います。", exampleEn: "I clean my room on Saturdays.", exampleKatakana: "アイ クリーン マイ ルーム オン サタデイズ。", exampleJa: "土曜日に自分の部屋を掃除します。" },
+            "trash": { pos: "名詞", katakana: "トラッシュ", phonetic: "/træʃ/", meaning: "ゴミ", note: "ゴミ箱やゴミを出すときによく使います。", exampleEn: "Please throw the trash in the bin.", exampleKatakana: "プリーズ スロー ザ トラッシュ イン ザ ビン。", exampleJa: "ゴミをゴミ箱に捨ててください。" },
+            "beach": { pos: "名詞", katakana: "ビーチ", phonetic: "/biːtʃ/", meaning: "海岸、砂浜", note: "海辺やビーチを表す単語です。", exampleEn: "We walked along the beach at sunset.", exampleKatakana: "ウィ ウォークト アロング ザ ビーチ アット サンセット。", exampleJa: "夕暮れ時に海岸沿いを歩きました。" },
+            "have": { pos: "動詞", katakana: "ハヴ", phonetic: "/hæv/", meaning: "持っている、〜しなければならない", note: "have to 〜 で義務を表します。", exampleEn: "I have to finish this today.", exampleKatakana: "アイ ハヴ トゥ フィニッシュ ディス トゥデイ。", exampleJa: "今日これを終わらせないといけません。" },
+            "work": { pos: "動詞", katakana: "ワーク", phonetic: "/wɜːrk/", meaning: "働く、努力する、うまくいく", note: "「働く」だけでなく「うまくいく」にも使えます。", exampleEn: "My plan worked really well!", exampleKatakana: "マイ プラン ワークト リアリー ウェル！", exampleJa: "私の計画はとてもうまくいきました！" },
+            "much": { pos: "副詞", katakana: "マッチ", phonetic: "/mʌtʃ/", meaning: "ずっと、はるかに", note: "比較級を強めるときによく使います。", exampleEn: "Today is much warmer than yesterday.", exampleKatakana: "トゥデイ イズ マッチ ウォーマー ザン イエスタデイ。", exampleJa: "今日は昨日よりずっと暖かいです。" },
+            "harder": { pos: "副詞", katakana: "ハーダー", phonetic: "/ˈhɑːrdər/", meaning: "より一生懸命に", note: "hard の比較級です。", exampleEn: "I need to practice a little harder.", exampleKatakana: "アイ ニード トゥ プラクティス ア リトル ハーダー。", exampleJa: "もう少し練習を頑張る必要があります。" },
+            "than": { pos: "接続詞", katakana: "ザン", phonetic: "/ðæn/", meaning: "〜よりも", note: "比較の基準を示す接続詞です。", exampleEn: "Trains are faster than buses.", exampleKatakana: "トレインズ アー ファスター ザン バシズ。", exampleJa: "電車はバスより速いです。" },
+            "everyone": { pos: "代名詞", katakana: "エヴリワン", phonetic: "/ˈɛvriwʌn/", meaning: "みんな、誰もが", note: "その場にいる全員を指します。", exampleEn: "Everyone enjoyed the festival.", exampleKatakana: "エヴリワン インジョイド ザ フェスティバル。", exampleJa: "みんなお祭りを楽しみました。" },
+            "else": { pos: "副詞", katakana: "エルス", phonetic: "/ɛls/", meaning: "他の", note: "anything else / someone else などで使います。", exampleEn: "Do you want anything else?", exampleKatakana: "ドゥ ユー ウォント エニシング エルス？", exampleJa: "他に何か欲しいものはありますか？" },
+            "reach": { pos: "動詞", katakana: "リーチ", phonetic: "/riːtʃ/", meaning: "届く、到着する", note: "場所や目標にたどり着く意味です。", exampleEn: "We will reach the station in ten minutes.", exampleKatakana: "ウィ ウィル リーチ ザ ステーション イン テン ミニッツ。", exampleJa: "10分で駅に着きます。" },
+            "dream": { pos: "名詞", katakana: "ドリーム", phonetic: "/driːm/", meaning: "夢", note: "寝て見る夢にも将来の夢にも使えます。", exampleEn: "Never give up on your dream.", exampleKatakana: "ネヴァー ギヴ アップ オン ユア ドリーム。", exampleJa: "夢をあきらめないで。" },
+            "earned": { pos: "動詞", katakana: "アーンド", phonetic: "/ɜːrnd/", meaning: "稼いだ、勝ち取った", note: "earn の過去形・過去分詞。", exampleEn: "She earned enough money for the trip.", exampleKatakana: "シー アーンド イナフ マニー フォー ザ トリップ。", exampleJa: "彼女は旅行に十分なお金を稼ぎました。" },
+            "yourself": { pos: "代名詞", katakana: "ユアセルフ", phonetic: "/jʊərˈsɛlf/", meaning: "あなた自身で", note: "by yourself で「ひとりで、自分で」。", exampleEn: "Can you carry that by yourself?", exampleKatakana: "キャン ユー キャリー ザット バイ ユアセルフ？", exampleJa: "それをひとりで運べますか？" },
+            "eat": { pos: "動詞", katakana: "イート", phonetic: "/iːt/", meaning: "食べる", note: "食事をするときの基本動詞です。", exampleEn: "Let's eat dinner together.", exampleKatakana: "レッツ イート ディナー トゥゲザー。", exampleJa: "一緒に夕ごはんを食べましょう。" },
+            "hair": { pos: "名詞", katakana: "ヘア", phonetic: "/hɛər/", meaning: "髪の毛", note: "不可算名詞として扱うのが一般的です。", exampleEn: "She cut her hair short.", exampleKatakana: "シー カット ハー ヘア ショート。", exampleJa: "彼女は髪を短く切りました。" },
+            "inherit": { pos: "動詞", katakana: "インヘリット", phonetic: "/ɪnˈhɛrɪt/", meaning: "受け継ぐ、継承する", note: "伝統や財産などを受け継ぐ意味です。", exampleEn: "He inherited his love of music from his father.", exampleKatakana: "ヒー インヘリッティッド ヒズ ラヴ オブ ミュージック フロム ヒズ ファザー。", exampleJa: "彼は音楽好きをお父さんから受け継ぎました。" },
+            "finally": { pos: "副詞", katakana: "ファイナリー", phonetic: "/ˈfaɪnəli/", meaning: "ついに、ようやく", note: "長い待ち時間や努力の末に使う副詞です。", exampleEn: "The train finally arrived.", exampleKatakana: "ザ トレイン ファイナリー アライヴド。", exampleJa: "電車がついに到着しました。" },
+            "u.a": { pos: "固有名詞", katakana: "ユーエイ", phonetic: "/juː eɪ/", meaning: "雄英（雄英高校）", note: "「ゆうえい」のアルファベット表記。", exampleEn: "U.A. is a famous hero school.", exampleKatakana: "ユーエイ イズ ア フェイマス ヒーロー スクール。", exampleJa: "雄英は有名なヒーロー高校です。" },
+            "high": { pos: "形容詞", katakana: "ハイ", phonetic: "/haɪ/", meaning: "高い", note: "高さや程度が高いことを表します。", exampleEn: "The mountain is very high.", exampleKatakana: "ザ マウンテン イズ ヴェリー ハイ。", exampleJa: "その山はとても高いです。" },
+            "school": { pos: "名詞", katakana: "スクール", phonetic: "/skuːl/", meaning: "学校", note: "通学や学校の話をするときに必須の単語です。", exampleEn: "School starts at eight-thirty.", exampleKatakana: "スクール スターツ アット エイト サーティ。", exampleJa: "学校は8時30分に始まります。" },
+            "entrance": { pos: "名詞", katakana: "エントランス", phonetic: "/ˈɛntrəns/", meaning: "入り口、入学", note: "建物の入り口や入試などに使います。", exampleEn: "Let's meet at the main entrance.", exampleKatakana: "レッツ ミート アット ザ メイン エントランス。", exampleJa: "正面玄関で会いましょう。" },
+            "exam": { pos: "名詞", katakana: "イグザム", phonetic: "/ɪɡˈzæm/", meaning: "試験", note: "examination の短縮形です。", exampleEn: "I have a math exam tomorrow.", exampleKatakana: "アイ ハヴ ア マス イグザム トゥモロー。", exampleJa: "明日、数学の試験があります。" },
+            "arrived": { pos: "動詞", katakana: "アライヴド", phonetic: "/əˈraɪvd/", meaning: "到着した", note: "arrive の過去形。", exampleEn: "We arrived home safely.", exampleKatakana: "ウィ アライヴド ホーム セイフリー。", exampleJa: "私たちは無事に家に着きました。" },
+            "are": { pos: "動詞", katakana: "アー", phonetic: "/ɑːr/", meaning: "〜である、いる", note: "you や複数主語に使う be動詞です。", exampleEn: "Where are you going?", exampleKatakana: "ホエア アー ユー ゴーイング？", exampleJa: "どこへ行くの？" },
+            "okay": { pos: "形容詞", katakana: "オーケイ", phonetic: "/ˌoʊˈkeɪ/", meaning: "大丈夫、OK", note: "相手の安否や同意を確認するときに使います。", exampleEn: "Is it okay to sit here?", exampleKatakana: "イズ イット オーケイ トゥ シット ヒア？", exampleJa: "ここに座っても大丈夫ですか？" },
+            "falling": { pos: "動名詞", katakana: "フォーリング", phonetic: "/ˈfɔːlɪŋ/", meaning: "落ちること、転ぶこと", note: "fall の -ing 形です。", exampleEn: "Be careful of falling leaves on the path.", exampleKatakana: "ビー ケアフル オブ フォーリング リーヴズ オン ザ パス。", exampleJa: "小道の落ち葉に気をつけてください。" },
+            "down": { pos: "副詞", katakana: "ダウン", phonetic: "/daʊn/", meaning: "下へ、落ちて", note: "sit down / write down などでもよく使います。", exampleEn: "Please sit down here.", exampleKatakana: "プリーズ シット ダウン ヒア。", exampleJa: "ここに座ってください。" },
+            "would": { pos: "助動詞", katakana: "ウッド", phonetic: "/wʊd/", meaning: "〜だろう", note: "仮定や丁寧な表現に使われます。", exampleEn: "Would you like some water?", exampleKatakana: "ウッド ユー ライク サム ウォーター？", exampleJa: "お水はいかがですか？" },
+            "bad": { pos: "形容詞", katakana: "バッド", phonetic: "/bæd/", meaning: "悪い", note: "good の反対語です。", exampleEn: "We had bad weather yesterday.", exampleKatakana: "ウィ ハッド バッド ウェザー イエスタデイ。", exampleJa: "昨日は天気が悪かったです。" },
+            "luck": { pos: "名詞", katakana: "ラック", phonetic: "/lʌk/", meaning: "運、幸運", note: "Good luck! で「頑張って！／幸運を祈る！」になります。", exampleEn: "Good luck on your test!", exampleKatakana: "グッド ラック オン ユア テスト！", exampleJa: "テスト頑張って！" },
+            "first": { pos: "形容詞", katakana: "ファースト", phonetic: "/fɜːrst/", meaning: "最初の、1番目の", note: "順序を表す基本の単語です。", exampleEn: "This is my first time in Tokyo.", exampleKatakana: "ディス イズ マイ ファースト タイム イン トーキョー。", exampleJa: "東京に来るのはこれが初めてです。" },
+            "real": { pos: "形容詞", katakana: "リアル", phonetic: "/ˈriːəl/", meaning: "本物の、実際の", note: "偽物ではない「本物の」という意味です。", exampleEn: "Is that a real diamond?", exampleKatakana: "イズ ザット ア リアル ダイヤモンド？", exampleJa: "それは本物のダイヤモンドですか？" },
+            "step": { pos: "名詞", katakana: "ステップ", phonetic: "/stɛp/", meaning: "一歩、段差", note: "前進や手順を表す言葉です。", exampleEn: "Mind the step when you get off.", exampleKatakana: "マインド ザ ステップ ウェン ユー ゲット オフ。", exampleJa: "降りるときは足元の段差に気をつけて。" },
+            "toward": { pos: "前置詞", katakana: "トゥワード", phonetic: "/tɔːrd/", meaning: "〜に向かって", note: "目標や方角に向かう動きを表します。", exampleEn: "They walked toward the park.", exampleKatakana: "ゼイ ウォークト トゥワード ザ パーク。", exampleJa: "彼らは公園に向かって歩きました。" },
+            "becoming": { pos: "動名詞", katakana: "ビカミング", phonetic: "/bɪˈkʌmɪŋ/", meaning: "〜になること", note: "become の -ing 形です。", exampleEn: "Thank you for becoming my friend.", exampleKatakana: "サンキュー フォー ビカミング マイ フレンド。", exampleJa: "友達になってくれてありがとう。" },
+            "greatest": { pos: "形容詞", katakana: "グレイテスト", phonetic: "/ˈɡreɪtɪst/", meaning: "最高の、最も素晴らしい", note: "great の最上級です。", exampleEn: "You are the greatest friend!", exampleKatakana: "ユー アー ザ グレイテスト フレンド！", exampleJa: "君は最高の友達だよ！" }
+        };
+
+        // ============================================================
+        // 3. STATE & DOM REFERENCES
+        // ============================================================
+        const PAGES = [
+            {
+                badge: "Chapter 1",
+                title: "Izuku's Origin",
+                storyIntro: "【あらすじ】世界人口の約8割が「個性」を持つ世界で、無個性の少年・緑谷出久はNo.1ヒーロー・オールマイトに憧れ続けていました。",
+                panels: [
+                    {
+                        type: "narration",
+                        speaker: "ナレーション",
+                        en: "About eighty percent of the world population has a superpower called a Quirk.",
+                        katakana: "アバウト エイティ パーセント オブ ザ ワールド ポピュレーション ハズ ア スーパーパワー コールド ア クワーク。",
+                        ja: "世界人口の約8割が「個性」と呼ばれる超能力を持っている。"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "オールマイト",
+                        en: "It is fine now! Why? Because I am here!",
+                        katakana: "イット イズ ファイン ナウ！ ホワイ？ ビコーズ アイ アム ヒア！",
+                        ja: "もう大丈夫！何故って？私が来た！"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "緑谷出久",
+                        en: "Even without a Quirk, can I become a hero like you?",
+                        katakana: "イーヴン ウィザウト ア クワーク、キャン アイ ビカム ア ヒーロー ライク ユー？",
+                        ja: "個性がなくても、あなたみたいなヒーローになれますか？"
+                    }
+                ],
+                checkQ: "出久はどのような状態でオールマイトに質問しましたか？",
+                checkOptions: [
+                    "個性がない状態で質問した",
+                    "すでに最強の個性を持っていた",
+                    "別の学校の先生になっていた"
+                ],
+                checkAnswer: 0,
+                nextTeaser: "次はオールマイトの秘密が明かされます！"
+            },
+            {
+                badge: "Chapter 1",
+                title: "All Might's Secret",
+                storyIntro: "【あらすじ】煙とともに真の姿を見せたオールマイトは、過去の傷による活動制限とプロヒーローの厳しい現実を語ります。",
+                panels: [
+                    {
+                        type: "dialogue",
+                        speaker: "オールマイト",
+                        en: "An injury from five years ago limits my time to three hours a day.",
+                        katakana: "アン インジャリー フロム ファイヴ イヤーズ アゴー リミッツ マイ タイム トゥ スリー アワーズ ア デイ。",
+                        ja: "5年前の傷のせいで、私の活動時間は1日3時間に制限されている。"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "オールマイト",
+                        en: "Pros always risk their lives. You must face reality, young boy.",
+                        katakana: "プロズ オールウェイズ リスク ゼア ライヴズ。ユー マスト フェイス リアリティ、ヤング ボーイ。",
+                        ja: "プロはいつも命を懸けている。現実に向き合わなければならないぞ、少年。"
+                    },
+                    {
+                        type: "narration",
+                        speaker: "ナレーション",
+                        en: "The secret of the symbol of peace shook Izuku to his core.",
+                        katakana: "ザ シークレット オブ ザ シンボル オブ ピース シュック イズク トゥ ヒズ コア。",
+                        ja: "平和の象徴の秘密は、出久の心の芯を揺さぶった。"
+                    }
+                ],
+                checkQ: "オールマイトの5年前の傷によって、どのような制限がありますか？",
+                checkOptions: [
+                    "1日の活動時間が3時間に制限されている",
+                    "空を飛ぶことができなくなった",
+                    "街に出ることができなくなった"
+                ],
+                checkAnswer: 0,
+                nextTeaser: "帰り道、商店街で大きな事件が起きます！"
+            },
+            {
+                badge: "Chapter 1",
+                title: "The Sludge Villain Incident",
+                storyIntro: "【あらすじ】商店街でヘドロヴィランに捕まった爆豪を見た出久は、周囲が動けない中、思わず駆け出します。",
+                panels: [
+                    {
+                        type: "narration",
+                        speaker: "ナレーション",
+                        en: "Suddenly, a giant sludge villain captured Bakugo in the shopping street.",
+                        katakana: "サドゥンリー、ア ジャイアント スラッジ ヴィラン キャプチャード バクゴー イン ザ ショッピング ストリート。",
+                        ja: "突然、商店街で巨大なヘドロヴィランが爆豪を捕らえた。"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "緑谷出久",
+                        en: "My legs just moved on their own! You looked like you needed help!",
+                        katakana: "マイ レッグズ ジャスト ムーヴド オン ゼア オウン！ ユー ルックト ライク ユー ニーディッド ヘルプ！",
+                        ja: "足が勝手に動いたんだ！君が助けを必要としているように見えたから！"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "オールマイト",
+                        en: "Go beyond your limits! Detroit Smash!",
+                        katakana: "ゴー ビヨンド ユア リミッツ！ デトロイト スマッシュ！",
+                        ja: "限界を超えろ！デトロイト・スマッシュ！"
+                    }
+                ],
+                checkQ: "出久が危険な現場へ走り出した理由は何ですか？",
+                checkOptions: [
+                    "爆豪が助けを求めているように見えたから",
+                    "お金をもらう約束をしていたから",
+                    "買い物リストを落としたから"
+                ],
+                checkAnswer: 0,
+                nextTeaser: "事件の後、夕焼けの下でオールマイトが再び現れます。"
+            },
+            {
+                badge: "Chapter 1 - 2",
+                title: "You Can Become a Hero",
+                storyIntro: "【あらすじ】出久の勇気に心を動かされたオールマイトは、彼に「ヒーローになれる」と告げ、自身の力の秘密を明かします。",
+                panels: [
+                    {
+                        type: "dialogue",
+                        speaker: "オールマイト",
+                        en: "You moved me, young man. You can become a hero!",
+                        katakana: "ユー ムーヴド ミー、ヤング マン。ユー キャン ビカム ア ヒーロー！",
+                        ja: "君が私を動かしたんだ、少年。君はヒーローになれる！"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "オールマイト",
+                        en: "My power is a torch passed from person to person.",
+                        katakana: "マイ パワー イズ ア トーチ パスト フロム パーソン トゥ パーソン。",
+                        ja: "私の力は、人から人へと受け継がれてきたたいまつ（聖火）だ。"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "緑谷出久",
+                        en: "I will accept this power with all my heart!",
+                        katakana: "アイ ウィル アクセプト ディス パワー ウィズ オール マイ ハート！",
+                        ja: "全身全霊で、この力を受け入れます！"
+                    }
+                ],
+                checkQ: "オールマイトが語った自分の力の性質は何ですか？",
+                checkOptions: [
+                    "人から人へ受け継がれてきた力",
+                    "一晩で消えてしまう一時的な力",
+                    "機械で作り出した力"
+                ],
+                checkAnswer: 0,
+                nextTeaser: "力を引き出すため、10か月の過酷な特訓が始まります！"
+            },
+            {
+                badge: "Chapter 2",
+                title: "Ten Months of Training",
+                storyIntro: "【あらすじ】強靭な「器」を作るため、出久はゴミだらけの海岸を片付けながら10か月間の猛特訓に挑みます。",
+                panels: [
+                    {
+                        type: "narration",
+                        speaker: "ナレーション",
+                        en: "To be a strong vessel, Izuku trained hard to clean the trash beach.",
+                        katakana: "トゥ ビー ア ストロング ヴェッセル、イズク トレインド ハード トゥ クリーン ザ トラッシュ ビーチ。",
+                        ja: "強い器になるため、出久はゴミだらけの海岸をきれいにしようと猛特訓した。"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "緑谷出久",
+                        en: "I have to work much harder than everyone else to reach my dream!",
+                        katakana: "アイ ハヴ トゥ ワーク マッチ ハーダー ザン エヴリワン エルス トゥ リーチ マイ ドリーム！",
+                        ja: "夢に届くためには、他の人よりずっと頑張らないといけないんだ！"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "オールマイト",
+                        en: "You earned this power yourself! Now eat this hair.",
+                        katakana: "ユー アーンド ディス パワー ユアセルフ！ ナウ イート ディス ヘア。",
+                        ja: "この力は君自身で勝ち取ったものだ！さあ、この髪の毛を食べなさい。"
+                    }
+                ],
+                checkQ: "出久が10か月の特訓で取り組んだことは何ですか？",
+                checkOptions: [
+                    "海岸のゴミを片付けて体力を鍛えた",
+                    "料理のコンクールに向けて練習した",
+                    "外国語を学ぶために留学した"
+                ],
+                checkAnswer: 0,
+                nextTeaser: "いよいよ雄英高校の入学試験当日を迎えます！"
+            },
+            {
+                badge: "Chapter 3",
+                title: "U.A. Entrance Exam",
+                storyIntro: "【あらすじ】入試当日、緊張で転びかけた出久を少女が救い、彼は憧れのヒーローへの第一歩を踏み出します。",
+                panels: [
+                    {
+                        type: "narration",
+                        speaker: "ナレーション",
+                        en: "Finally, Izuku arrived at the U.A. High School entrance exam.",
+                        katakana: "ファイナリー、イズク アライヴド アット ザ ユーエイ ハイ スクール エントランス イグザム。",
+                        ja: "ついに、出久は雄英高校の入学試験に到着した。"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "少女（麗日お茶子）",
+                        en: "Are you okay? Falling down on exam day would be bad luck!",
+                        katakana: "アー ユー オーケイ？ フォーリング ダウン オン イグザム デイ ウッド ビー バッド ラック！",
+                        ja: "大丈夫？試験の日に転んでしまったら縁起が悪いよ！"
+                    },
+                    {
+                        type: "dialogue",
+                        speaker: "緑谷出久",
+                        en: "This is my first real step toward becoming the greatest hero!",
+                        katakana: "ディス イズ マイ ファースト リアル ステップ トゥワード ビカミング ザ グレイテスト ヒーロー！",
+                        ja: "これが最高のヒーローになるための、僕の本当の第一歩だ！"
+                    }
+                ],
+                checkQ: "試験会場の入り口で出久に起きた出来事は何ですか？",
+                checkOptions: [
+                    "転びそうになったところを助けてもらった",
+                    "試験時間が終わって帰ることになった",
+                    "先生に間違えて別の教室へ案内された"
+                ],
+                checkAnswer: 0,
+                nextTeaser: "物語はここからさらに大きく動き出します！"
+            }
+        ];
+
+        let currentPageIndex = 0;
+        let showKatakana = true;
+        let showJa = true;
+        let selectedWordKey = null;
+        let pageBackgrounds = Array(PAGES.length).fill(null);
+        let savedWords = JSON.parse(localStorage.getItem('manga_english_wordbook') || '[]');
+        let userPoints = Number(localStorage.getItem('manga_english_points') || '0');
+        let ownedItems = JSON.parse(localStorage.getItem('manga_english_owned_items') || '[]');
+        let quizIndex = 0;
+        let quizAnswered = false;
+        let quizSelectedOption = null;
+        let currentQuizChoices = [];
+        let currentQuizCorrectIndex = 0;
+
+        const HERO_SHOP_ITEMS = [
+            {
+                id: "hero_note_13",
+                name: "ヒーロー分析ノート 13冊目",
+                category: "文具・メモ",
+                price: 20,
+                badge: "💥 デクの愛用品",
+                desc: "個性の特徴や戦術をぎっしり書き込める、緑と黄色の表紙の分析ノート。"
+            },
+            {
+                id: "plus_ultra_mug",
+                name: "PLUS ULTRA マグカップ",
+                category: "キッチン",
+                price: 40,
+                badge: "⚡ 雄英購買部人気",
+                desc: "朝の勉強やトレーニングの休憩に気合が入る「更に向こうへ」ロゴ入りマグ。"
+            },
+            {
+                id: "all_might_smile_tee",
+                name: "「私が来た！」Tシャツ",
+                category: "ファッション",
+                price: 60,
+                badge: "🦸 No.1ヒーロー風",
+                desc: "圧倒的な安心感と存在感を放つ、オールマイトの決めゼリフプリントTシャツ。"
+            },
+            {
+                id: "detroit_smash_gloves",
+                name: "デトロイト・スマッシュ 拳サポーター",
+                category: "ギア",
+                price: 80,
+                badge: "🔥 パワーギア",
+                desc: "限界を超えた一撃をイメージした、レッド＆ホワイトのトレーニング用リストガード。"
+            },
+            {
+                id: "ua_hero_cape",
+                name: "雄英ヒーロー科 学園マント",
+                category: "コスチューム",
+                price: 100,
+                badge: "🏅 憧れの制服",
+                desc: "胸元に雄英のエンブレムをあしらった、ヒーロー科の誇りを感じさせるマント。"
+            },
+            {
+                id: "ofa_torch_trophy",
+                name: "ワン・フォー・オール 聖火トロフィー",
+                category: "コレクターズ",
+                price: 140,
+                badge: "✨ 受け継がれる光",
+                desc: "人から人へと受け継がれるたいまつの光をかたどった、特別仕様の記念トロフィー。"
+            }
+        ];
+
+        const mangaStage = document.getElementById('mangaStage');
+        const bgOverlay = document.getElementById('bgOverlay');
+        const bgImageInput = document.getElementById('bgImageInput');
+        const clearBgBtn = document.getElementById('clearBgBtn');
+        const sceneBadge = document.getElementById('sceneBadge');
+        const sceneTitle = document.getElementById('sceneTitle');
+        const storyProgressFill = document.getElementById('storyProgressFill');
+        const storyProgressText = document.getElementById('storyProgressText');
+        const storyIntroBox = document.getElementById('storyIntroBox');
+        const storyCheckBox = document.getElementById('storyCheckBox');
+        const panelsContainer = document.getElementById('panelsContainer');
+        const pageIndicator = document.getElementById('pageIndicator');
+        const pageDots = document.getElementById('pageDots');
+        const prevPageBtn = document.getElementById('prevPageBtn');
+        const nextPageBtn = document.getElementById('nextPageBtn');
+        const readAllBtn = document.getElementById('readAllBtn');
+        const speechRateSelect = document.getElementById('speechRateSelect');
+        const toggleKatakanaBtn = document.getElementById('toggleKatakanaBtn');
+        const toggleJaBtn = document.getElementById('toggleJaBtn');
+
+        const dictEmptyState = document.getElementById('dictEmptyState');
+        const dictContent = document.getElementById('dictContent');
+        const dictWord = document.getElementById('dictWord');
+        const dictPos = document.getElementById('dictPos');
+        const dictPhonetic = document.getElementById('dictPhonetic');
+        const dictKatakana = document.getElementById('dictKatakana');
+        const dictMeaning = document.getElementById('dictMeaning');
+        const dictNote = document.getElementById('dictNote');
+        const dictExampleEn = document.getElementById('dictExampleEn');
+        const dictExampleJa = document.getElementById('dictExampleJa');
+        const dictExampleKatakana = document.getElementById('dictExampleKatakana');
+        const speakExampleBtn = document.getElementById('speakExampleBtn');
+        const speakWordBtn = document.getElementById('speakWordBtn');
+        const saveWordBtn = document.getElementById('saveWordBtn');
+
+        const wordPopover = document.getElementById('wordPopover');
+        const popWord = document.getElementById('popWord');
+        const popPos = document.getElementById('popPos');
+        const popKatakana = document.getElementById('popKatakana');
+        const popMeaning = document.getElementById('popMeaning');
+        const popExampleEn = document.getElementById('popExampleEn');
+        const popExampleKatakana = document.getElementById('popExampleKatakana');
+        const popExampleJa = document.getElementById('popExampleJa');
+        const closePopoverBtn = document.getElementById('closePopoverBtn');
+
+        const openWordbookBtn = document.getElementById('openWordbookBtn');
+        const wordbookModal = document.getElementById('wordbookModal');
+        const closeWordbookBtn = document.getElementById('closeWordbookBtn');
+        const wordbookCount = document.getElementById('wordbookCount');
+        const tabListBtn = document.getElementById('tabListBtn');
+        const tabQuizBtn = document.getElementById('tabQuizBtn');
+        const savedWordsContainer = document.getElementById('savedWordsContainer');
+        const quizContainer = document.getElementById('quizContainer');
+        const openShopBtn = document.getElementById('openShopBtn');
+        const shopModal = document.getElementById('shopModal');
+        const closeShopBtn = document.getElementById('closeShopBtn');
+        const headerPointsBadge = document.getElementById('headerPointsBadge');
+        const shopPointsDisplay = document.getElementById('shopPointsDisplay');
+        const ownedItemsSummary = document.getElementById('ownedItemsSummary');
+        const shopItemsContainer = document.getElementById('shopItemsContainer');
+        const openShelfBtn = document.getElementById('openShelfBtn');
+        const shelfModal = document.getElementById('shelfModal');
+        const closeShelfBtn = document.getElementById('closeShelfBtn');
+        const shelfCountBadge = document.getElementById('shelfCountBadge');
+        const shelfProgressText = document.getElementById('shelfProgressText');
+        const shelfItemsContainer = document.getElementById('shelfItemsContainer');
+        const shelfInspectCard = document.getElementById('shelfInspectCard');
+        const jumpToShopFromShelfBtn = document.getElementById('jumpToShopFromShelfBtn');
+        const toast = document.getElementById('toast');
+
+        // ============================================================
+        // 4. HELPER FUNCTIONS
+        // ============================================================
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2200);
+        }
+
+        function updateWordbookCount() {
+            wordbookCount.textContent = savedWords.length;
+        }
+
+        function updatePointsUI() {
+            localStorage.setItem('manga_english_points', String(userPoints));
+            headerPointsBadge.textContent = `${userPoints} PT`;
+            shopPointsDisplay.textContent = `所持ポイント: ${userPoints} PT`;
+            ownedItemsSummary.textContent = `獲得アイテム: ${ownedItems.length} / ${HERO_SHOP_ITEMS.length}`;
+        }
+
+        function saveOwnedItems() {
+            localStorage.setItem('manga_english_owned_items', JSON.stringify(ownedItems));
+            updatePointsUI();
+            updateShelfUI();
+        }
+
+        function updateShelfUI() {
+            shelfCountBadge.textContent = String(ownedItems.length);
+            shelfProgressText.textContent = `ディスプレイ中: ${ownedItems.length} / ${HERO_SHOP_ITEMS.length}`;
+        }
+
+        function tokenizeSentence(sentence) {
+            // Split sentence into words and punctuation/spaces cleanly
+            const tokens = sentence.match(/[A-Za-z.']+|[^A-Za-z.']+/g) || [];
+            return tokens.map(token => {
+                const cleaned = token.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
+                if (cleaned && DICTIONARY[cleaned]) {
+                    return `<span class="word-token" data-word="${cleaned}">${token}</span>`;
+                }
+                return token;
+            }).join('');
+        }
+
+        // ============================================================
+        // 5. RENDER PAGE
+        // ============================================================
+        function renderPage() {
+            const page = PAGES[currentPageIndex];
+            sceneBadge.textContent = page.badge;
+            sceneTitle.textContent = page.title;
+            pageIndicator.textContent = `Page ${currentPageIndex + 1} / ${PAGES.length}`;
+            prevPageBtn.disabled = currentPageIndex === 0;
+            nextPageBtn.disabled = currentPageIndex === PAGES.length - 1;
+
+            // Apply per-page background image
+            const currentBg = pageBackgrounds[currentPageIndex];
+            if (currentBg) {
+                mangaStage.style.backgroundImage = `url("${currentBg}")`;
+                mangaStage.classList.add('has-bg-image');
+                bgOverlay.classList.add('hidden');
+                clearBgBtn.classList.remove('hidden');
+            } else {
+                mangaStage.style.backgroundImage = '';
+                mangaStage.classList.remove('has-bg-image');
+                bgOverlay.classList.add('hidden');
+                clearBgBtn.classList.add('hidden');
+            }
+
+            // Update story progress bar
+            const pct = ((currentPageIndex + 1) / PAGES.length) * 100;
+            storyProgressFill.style.width = `${pct}%`;
+            storyProgressText.textContent = `${currentPageIndex + 1} / ${PAGES.length}`;
+
+            // Render story intro
+            storyIntroBox.textContent = page.storyIntro;
+
+            panelsContainer.innerHTML = page.panels.map((panel, idx) => {
+                const isNarration = panel.type === 'narration';
+                const cardClass = isNarration ? 'comic-narration' : 'comic-bubble';
+                const speakerBadge = isNarration
+                    ? `<span class="inline-block bg-slate-900 text-yellow-300 text-[11px] font-bold px-2 py-0.5 rounded">${panel.speaker}</span>`
+                    : `<span class="inline-block bg-rose-500 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">${panel.speaker}</span>`;
+
+                return `
+                    <div class="${cardClass} p-4">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            ${speakerBadge}
+                            <button class="speak-line-btn comic-btn bg-blue-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer flex items-center gap-1" data-idx="${idx}">
+                                <span>🔊</span> 読み上げる
+                            </button>
+                        </div>
+                        <p class="text-base sm:text-lg font-extrabold text-slate-900 leading-relaxed">
+                            ${tokenizeSentence(panel.en)}
+                        </p>
+                        ${showKatakana ? `
+                            <p class="mt-2 text-xs sm:text-sm font-bold text-blue-700 bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-200">
+                                🔤 ${panel.katakana}
+                            </p>
+                        ` : ''}
+                        ${showJa ? `
+                            <p class="mt-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100/80 px-2.5 py-1 rounded-lg">
+                                🇯🇵 ${panel.ja}
+                            </p>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            // Bind click handlers to all clickable words
+            panelsContainer.querySelectorAll('.word-token').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const key = el.getAttribute('data-word');
+                    selectWord(key, el);
+                });
+            });
+
+            // Bind click handlers to panel speech buttons
+            panelsContainer.querySelectorAll('.speak-line-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const idx = Number(btn.getAttribute('data-idx'));
+                    speakText(PAGES[currentPageIndex].panels[idx].en);
+                });
+            });
+
+            // Render dots
+            pageDots.innerHTML = PAGES.map((_, idx) => `
+                <button
+                    class="w-3 h-3 rounded-full border-2 border-slate-900 transition-transform cursor-pointer ${idx === currentPageIndex ? 'bg-yellow-400 scale-125' : 'bg-white'}"
+                    aria-label="Page ${idx + 1}"
+                    data-page="${idx}">
+                </button>
+            `).join('');
+
+            pageDots.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    goToPage(Number(btn.getAttribute('data-page')));
+                });
+            });
+
+            // Render story check mini-quiz & next scene flow
+            const isLast = currentPageIndex === PAGES.length - 1;
+            storyCheckBox.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">✅ 内容チェック</span>
+                    <span class="text-xs font-bold text-emerald-900">${page.nextTeaser}</span>
+                </div>
+                <p class="font-extrabold text-sm text-slate-900">Q. ${page.checkQ}</p>
+                <div class="flex flex-wrap gap-2">
+                    ${page.checkOptions.map((opt, i) => `
+                        <button class="story-quiz-btn comic-btn bg-white hover:bg-yellow-100 text-slate-900 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer" data-idx="${i}">
+                            ${opt}
+                        </button>
+                    `).join('')}
+                </div>
+                <p id="storyQuizFeedback" class="hidden text-xs sm:text-sm font-extrabold"></p>
+                <div class="flex justify-end pt-1">
+                    ${isLast
+                        ? `<button id="restartStoryBtn" class="comic-btn bg-yellow-400 text-slate-900 text-xs sm:text-sm font-extrabold px-4 py-2 rounded-lg cursor-pointer">🔄 最初から読み直す</button>`
+                        : `<button id="nextSceneCtaBtn" class="comic-btn bg-yellow-400 text-slate-900 text-xs sm:text-sm font-extrabold px-4 py-2 rounded-lg cursor-pointer">次のシーンへ進む →</button>`
+                    }
+                </div>
+            `;
+
+            const feedbackEl = document.getElementById('storyQuizFeedback');
+            storyCheckBox.querySelectorAll('.story-quiz-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.getAttribute('data-idx'));
+                    feedbackEl.classList.remove('hidden', 'text-emerald-700', 'text-rose-600');
+                    if (idx === page.checkAnswer) {
+                        feedbackEl.textContent = '🎉 正解！ストーリーをしっかり理解できています！';
+                        feedbackEl.classList.add('text-emerald-700');
+                        btn.classList.remove('bg-white');
+                        btn.classList.add('bg-emerald-400', 'text-white');
+                    } else {
+                        feedbackEl.textContent = '💡 おしい！セリフや単語をクリックして確認してみよう。';
+                        feedbackEl.classList.add('text-rose-600');
+                    }
+                });
+            });
+
+            const nextSceneCtaBtn = document.getElementById('nextSceneCtaBtn');
+            if (nextSceneCtaBtn) {
+                nextSceneCtaBtn.addEventListener('click', () => goToPage(currentPageIndex + 1));
+            }
+            const restartStoryBtn = document.getElementById('restartStoryBtn');
+            if (restartStoryBtn) {
+                restartStoryBtn.addEventListener('click', () => goToPage(0));
+            }
+        }
+
+        function goToPage(index) {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            currentPageIndex = index;
+            wordPopover.classList.add('hidden');
+            renderPage();
+        }
+
+        // ============================================================
+        // 6. DICTIONARY LOOKUP & FLOATING POPOVER
+        // ============================================================
+        function getExampleForWord(key) {
+            const entry = DICTIONARY[key];
+            if (entry && entry.exampleEn) {
+                return {
+                    en: entry.exampleEn,
+                    katakana: entry.exampleKatakana || '',
+                    ja: entry.exampleJa || ''
+                };
+            }
+            return {
+                en: `I use the word "${key}" every day.`,
+                katakana: `アイ ユーズ ザ ワード "${key}" エヴリ デイ。`,
+                ja: `「${key}」という言葉を毎日使います。`
+            };
+        }
+
+        function selectWord(key, targetEl) {
+            const entry = DICTIONARY[key];
+            if (!entry) return;
+            selectedWordKey = key;
+
+            const example = getExampleForWord(key);
+
+            // Highlight active word
+            document.querySelectorAll('.word-token.active-word').forEach(el => el.classList.remove('active-word'));
+            targetEl.classList.add('active-word');
+
+            // Update right-hand dictionary panel
+            dictEmptyState.classList.add('hidden');
+            dictContent.classList.remove('hidden');
+            dictWord.textContent = key;
+            dictPos.textContent = entry.pos;
+            dictPhonetic.textContent = entry.phonetic;
+            dictKatakana.textContent = entry.katakana;
+            dictMeaning.textContent = entry.meaning;
+            dictNote.textContent = entry.note;
+            dictExampleEn.textContent = example.en;
+            dictExampleKatakana.textContent = example.katakana ? `🔤 ${example.katakana}` : '';
+            dictExampleJa.textContent = example.ja;
+
+            if (savedWords.some(w => w.word === key)) {
+                saveWordBtn.innerHTML = '<span>✅</span> 単語帳に保存済み';
+            } else {
+                saveWordBtn.innerHTML = '<span>⭐</span> 単語帳に保存';
+            }
+
+            // Show floating popover right next to clicked word
+            popWord.textContent = key;
+            popPos.textContent = entry.pos;
+            popKatakana.textContent = entry.katakana;
+            popMeaning.textContent = entry.meaning;
+            popExampleEn.textContent = example.en;
+            popExampleKatakana.textContent = example.katakana ? `🔤 ${example.katakana}` : '';
+            popExampleJa.textContent = example.ja;
+            wordPopover.classList.remove('hidden');
+
+            const rect = targetEl.getBoundingClientRect();
+            const popWidth = 256;
+            let left = rect.left + rect.width / 2 - popWidth / 2;
+            left = Math.max(12, Math.min(left, window.innerWidth - popWidth - 12));
+            let top = rect.bottom + 8;
+            if (top + 225 > window.innerHeight) {
+                top = Math.max(12, rect.top - 205);
+            }
+            wordPopover.style.left = `${left}px`;
+            wordPopover.style.top = `${top}px`;
+        }
+
+        closePopoverBtn.addEventListener('click', () => {
+            wordPopover.classList.add('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!wordPopover.contains(e.target) && !e.target.classList.contains('word-token')) {
+                wordPopover.classList.add('hidden');
+            }
+        });
+
+        window.addEventListener('scroll', () => {
+            wordPopover.classList.add('hidden');
+        }, { passive: true });
+
+        // ============================================================
+        // 7. SPEECH, BACKGROUND IMAGE & SAVE WORD
+        // ============================================================
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) {
+                showToast('お使いのブラウザは音声読み上げに対応していません。');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = parseFloat(speechRateSelect.value) || 0.95;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        readAllBtn.addEventListener('click', () => {
+            if (!('speechSynthesis' in window)) {
+                showToast('お使いのブラウザは音声読み上げに対応していません。');
+                return;
+            }
+            const pageText = PAGES[currentPageIndex].panels.map(p => p.en).join(' ');
+            speakText(pageText);
+        });
+
+        speakWordBtn.addEventListener('click', () => {
+            if (!selectedWordKey) return;
+            speakText(selectedWordKey);
+        });
+
+        speakExampleBtn.addEventListener('click', () => {
+            const text = dictExampleEn.textContent.trim();
+            if (!text) return;
+            speakText(text);
+        });
+
+        saveWordBtn.addEventListener('click', () => {
+            if (!selectedWordKey) return;
+            const entry = DICTIONARY[selectedWordKey];
+            if (!entry) return;
+            if (savedWords.some(w => w.word === selectedWordKey)) {
+                showToast(`「${selectedWordKey}」はすでに保存されています！`);
+                return;
+            }
+            savedWords.push({
+                word: selectedWordKey,
+                pos: entry.pos,
+                meaning: entry.meaning
+            });
+            localStorage.setItem('manga_english_wordbook', JSON.stringify(savedWords));
+            updateWordbookCount();
+            saveWordBtn.innerHTML = '<span>✅</span> 単語帳に保存済み';
+            showToast(`「${selectedWordKey}」を単語帳に保存しました！`);
+        });
+
+        bgImageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const targetPage = currentPageIndex;
+                pageBackgrounds[targetPage] = ev.target.result;
+                mangaStage.style.backgroundImage = `url("${ev.target.result}")`;
+                mangaStage.classList.add('has-bg-image');
+                bgOverlay.classList.add('hidden');
+                clearBgBtn.classList.remove('hidden');
+                bgImageInput.value = '';
+                showToast(`Page ${targetPage + 1} の背景画像を読み込みました！`);
+            };
+            reader.readAsDataURL(file);
+        });
+
+        clearBgBtn.addEventListener('click', () => {
+            pageBackgrounds[currentPageIndex] = null;
+            mangaStage.style.backgroundImage = '';
+            mangaStage.classList.remove('has-bg-image');
+            bgOverlay.classList.add('hidden');
+            clearBgBtn.classList.add('hidden');
+            bgImageInput.value = '';
+            showToast(`Page ${currentPageIndex + 1} の背景を初期状態に戻しました。`);
+        });
+
+        clearBgBtn.addEventListener('click', () => {
+            mangaStage.style.backgroundImage = '';
+            mangaStage.classList.remove('has-bg-image');
+            bgOverlay.classList.add('hidden');
+            clearBgBtn.classList.add('hidden');
+            bgImageInput.value = '';
+            showToast('背景を初期状態に戻しました。');
+        });
+
+        clearBgBtn.addEventListener('click', () => {
+            mangaStage.style.backgroundImage = '';
+            bgOverlay.classList.add('hidden');
+            clearBgBtn.classList.add('hidden');
+            bgImageInput.value = '';
+        });
+
+        // ============================================================
+        // 8. TOGGLES & NAVIGATION
+        // ============================================================
+        toggleKatakanaBtn.addEventListener('click', () => {
+            showKatakana = !showKatakana;
+            toggleKatakanaBtn.textContent = `カタカナ読み: ${showKatakana ? 'ON' : 'OFF'}`;
+            toggleKatakanaBtn.className = `comic-btn ${showKatakana ? 'bg-blue-500 text-white' : 'bg-slate-200 text-slate-700'} text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer`;
+            renderPage();
+        });
+
+        toggleJaBtn.addEventListener('click', () => {
+            showJa = !showJa;
+            toggleJaBtn.textContent = `日本語訳: ${showJa ? 'ON' : 'OFF'}`;
+            toggleJaBtn.className = `comic-btn ${showJa ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-700'} text-xs sm:text-sm font-bold px-3 py-1.5 rounded-lg cursor-pointer`;
+            renderPage();
+        });
+
+        prevPageBtn.addEventListener('click', () => {
+            if (currentPageIndex > 0) goToPage(currentPageIndex - 1);
+        });
+
+        nextPageBtn.addEventListener('click', () => {
+            if (currentPageIndex < PAGES.length - 1) goToPage(currentPageIndex + 1);
+        });
+
+        // ============================================================
+        // 9. WORDBOOK MODAL & FLASHCARD QUIZ
+        // ============================================================
+        openWordbookBtn.addEventListener('click', () => {
+            wordbookModal.classList.remove('hidden');
+            showListTab();
+        });
+
+        closeWordbookBtn.addEventListener('click', () => {
+            wordbookModal.classList.add('hidden');
+        });
+
+        tabListBtn.addEventListener('click', showListTab);
+        tabQuizBtn.addEventListener('click', showQuizTab);
+
+        function showListTab() {
+            tabListBtn.className = 'flex-1 py-2.5 text-sm font-bold bg-white border-b-4 border-yellow-400 cursor-pointer';
+            tabQuizBtn.className = 'flex-1 py-2.5 text-sm font-bold text-slate-600 cursor-pointer';
+            savedWordsContainer.classList.remove('hidden');
+            quizContainer.classList.add('hidden');
+            renderWordbookList();
+        }
+
+        function showQuizTab() {
+            tabQuizBtn.className = 'flex-1 py-2.5 text-sm font-bold bg-white border-b-4 border-yellow-400 cursor-pointer';
+            tabListBtn.className = 'flex-1 py-2.5 text-sm font-bold text-slate-600 cursor-pointer';
+            savedWordsContainer.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            quizIndex = 0;
+            setupQuizQuestion();
+            renderQuiz();
+        }
+
+        function setupQuizQuestion() {
+            quizAnswered = false;
+            quizSelectedOption = null;
+            currentQuizChoices = [];
+            currentQuizCorrectIndex = 0;
+
+            if (savedWords.length === 0) return;
+            const target = savedWords[quizIndex % savedWords.length];
+
+            // Build 4 distinct choices (1 correct meaning + up to 3 distractors)
+            const pool = [];
+            savedWords.forEach(w => {
+                if (w.word !== target.word && !pool.includes(w.meaning)) {
+                    pool.push(w.meaning);
+                }
+            });
+            Object.values(DICTIONARY).forEach(entry => {
+                if (entry.meaning !== target.meaning && !pool.includes(entry.meaning)) {
+                    pool.push(entry.meaning);
+                }
+            });
+
+            // Shuffle distractors deterministically/randomly and pick 3
+            const distractors = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+            const choices = [target.meaning, ...distractors].sort(() => Math.random() - 0.5);
+            currentQuizChoices = choices;
+            currentQuizCorrectIndex = choices.indexOf(target.meaning);
+        }
+
+        function renderWordbookList() {
+            if (savedWords.length === 0) {
+                savedWordsContainer.innerHTML = `
+                    <div class="text-center py-10 text-gray-500">
+                        <p class="font-bold">まだ単語が保存されていません。</p>
+                        <p class="text-xs mt-1">セリフの中の単語をクリックして「単語帳に保存」してみよう！</p>
+                    </div>
+                `;
+                return;
+            }
+            savedWordsContainer.innerHTML = savedWords.map((item, idx) => `
+                <div class="flex items-center justify-between gap-3 bg-slate-50 border-2 border-slate-200 rounded-xl p-3">
+                    <div>
+                        <span class="font-extrabold text-slate-900 text-base">${item.word}</span>
+                        <span class="ml-1.5 text-[10px] font-bold bg-slate-900 text-white px-1.5 py-0.5 rounded">${item.pos}</span>
+                        <p class="text-sm text-slate-700 mt-0.5">${item.meaning}</p>
+                    </div>
+                    <button class="delete-word-btn text-xs font-bold text-rose-500 hover:text-rose-700 px-2 py-1 cursor-pointer" data-idx="${idx}">
+                        削除
+                    </button>
+                </div>
+            `).join('');
+
+            savedWordsContainer.querySelectorAll('.delete-word-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.getAttribute('data-idx'));
+                    savedWords.splice(idx, 1);
+                    localStorage.setItem('manga_english_wordbook', JSON.stringify(savedWords));
+                    updateWordbookCount();
+                    renderWordbookList();
+                });
+            });
+        }
+
+        function renderQuiz() {
+            if (savedWords.length === 0) {
+                quizContainer.innerHTML = `
+                    <div class="text-gray-500 py-8">
+                        <p class="font-bold">4択クイズを始めるには単語を1つ以上保存してください。</p>
+                        <p class="text-xs mt-1">セリフの中の単語をクリックして「単語帳に保存」してみよう！</p>
+                    </div>
+                `;
+                return;
+            }
+            const safeIdx = quizIndex % savedWords.length;
+            const item = savedWords[safeIdx];
+            const dictEntry = DICTIONARY[item.word];
+
+            quizContainer.innerHTML = `
+                <div class="w-full flex items-center justify-between text-xs font-extrabold bg-slate-100 border-2 border-slate-900 rounded-xl px-3.5 py-2">
+                    <span class="text-slate-700">問題 ${safeIdx + 1} / ${savedWords.length}</span>
+                    <span class="bg-yellow-400 text-slate-900 px-2.5 py-0.5 rounded-full border border-slate-900">
+                        所持: ${userPoints} PT
+                    </span>
+                </div>
+
+                <div class="comic-card w-full py-5 px-4 bg-yellow-50 select-none">
+                    <p class="text-xs font-bold text-slate-500 mb-1">この英単語の日本語の意味はどれ？</p>
+                    <div class="flex items-center justify-center gap-2 flex-wrap">
+                        <p class="text-3xl font-extrabold text-slate-900">${item.word}</p>
+                        <span class="text-[11px] font-bold bg-slate-900 text-white px-2 py-0.5 rounded">${item.pos}</span>
+                        <button id="speakQuizWordBtn" type="button" class="comic-btn bg-blue-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer flex items-center gap-1">
+                            <span>🔊</span> 単語を読む
+                        </button>
+                    </div>
+                    ${dictEntry ? `<p class="text-xs font-bold text-blue-700 mt-1">${dictEntry.katakana} ${dictEntry.phonetic}</p>` : ''}
+                </div>
+
+                <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
+                    ${currentQuizChoices.map((choice, idx) => {
+                        let btnStyle = 'bg-white hover:bg-blue-50 text-slate-900';
+                        if (quizAnswered) {
+                            if (idx === currentQuizCorrectIndex) {
+                                btnStyle = 'bg-emerald-400 text-slate-950 ring-2 ring-emerald-700';
+                            } else if (idx === quizSelectedOption) {
+                                btnStyle = 'bg-rose-400 text-white';
+                            } else {
+                                btnStyle = 'bg-slate-100 text-slate-500 opacity-75';
+                            }
+                        }
+                        return `
+                            <button class="quiz-choice-btn comic-btn ${btnStyle} font-bold text-sm px-3.5 py-2.5 rounded-xl cursor-pointer text-left" data-idx="${idx}" ${quizAnswered ? 'disabled' : ''}>
+                                <span class="mr-1.5 font-extrabold">${idx + 1}.</span>${choice}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+
+                <div id="quizResultBanner" class="${quizAnswered ? '' : 'hidden'} w-full rounded-xl border-2 border-slate-900 p-3 text-xs sm:text-sm font-extrabold ${quizSelectedOption === currentQuizCorrectIndex ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'}">
+                    ${quizSelectedOption === currentQuizCorrectIndex
+                        ? '🎉 正解！ +2 PT 獲得しました！ヒーローショップで買い物に使えます。'
+                        : `💡 不正解！正解は「${item.meaning}」でした。`
+                    }
+                </div>
+
+                <div class="flex items-center justify-between w-full gap-3 pt-1">
+                    <button id="prevQuizBtn" class="comic-btn bg-slate-200 font-bold px-4 py-2 rounded-xl text-sm cursor-pointer">← 前の問題</button>
+                    <button id="nextQuizBtn" class="comic-btn bg-yellow-400 font-bold px-4 py-2 rounded-xl text-sm cursor-pointer">次の問題 →</button>
+                </div>
+            `;
+
+            document.getElementById('speakQuizWordBtn').addEventListener('click', () => {
+                speakText(item.word);
+            });
+
+            quizContainer.querySelectorAll('.quiz-choice-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (quizAnswered) return;
+                    const chosenIdx = Number(btn.getAttribute('data-idx'));
+                    quizAnswered = true;
+                    quizSelectedOption = chosenIdx;
+                    if (chosenIdx === currentQuizCorrectIndex) {
+                        userPoints += 2;
+                        updatePointsUI();
+                        showToast('🎉 正解！ +2 PT ゲット！');
+                    } else {
+                        showToast('💡 次は正解を狙おう！');
+                    }
+                    renderQuiz();
+                });
+            });
+
+            document.getElementById('prevQuizBtn').addEventListener('click', () => {
+                quizIndex = (quizIndex - 1 + savedWords.length) % savedWords.length;
+                setupQuizQuestion();
+                renderQuiz();
+            });
+            document.getElementById('nextQuizBtn').addEventListener('click', () => {
+                quizIndex = (quizIndex + 1) % savedWords.length;
+                setupQuizQuestion();
+                renderQuiz();
+            });
+        }
+
+        // ============================================================
+        // 10. HERO ACADEMY GOODS SHOP
+        // ============================================================
+        openShopBtn.addEventListener('click', () => {
+            shopModal.classList.remove('hidden');
+            updatePointsUI();
+            renderShopItems();
+        });
+
+        closeShopBtn.addEventListener('click', () => {
+            shopModal.classList.add('hidden');
+        });
+
+        shopModal.addEventListener('click', (e) => {
+            if (e.target === shopModal) {
+                shopModal.classList.add('hidden');
+            }
+        });
+
+        function renderShopItems() {
+            updatePointsUI();
+            shopItemsContainer.innerHTML = HERO_SHOP_ITEMS.map(item => {
+                const isOwned = ownedItems.includes(item.id);
+                const canAfford = userPoints >= item.price;
+
+                return `
+                    <div class="comic-card p-4 flex flex-col justify-between gap-3 ${isOwned ? 'bg-emerald-50/70' : 'bg-white'}">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="text-[11px] font-extrabold bg-slate-900 text-yellow-300 px-2 py-0.5 rounded">${item.badge}</span>
+                                <span class="text-xs font-bold text-slate-500">${item.category}</span>
+                            </div>
+                            <h4 class="font-extrabold text-base text-slate-900">${item.name}</h4>
+                            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${item.desc}</p>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t-2 border-slate-100">
+                            <span class="font-extrabold text-sm text-rose-600">${item.price} PT</span>
+                            ${isOwned
+                                ? `<span class="bg-emerald-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg border-2 border-slate-900">✅ 獲得済み</span>`
+                                : `<button class="buy-shop-item-btn comic-btn ${canAfford ? 'bg-yellow-400 text-slate-900' : 'bg-slate-200 text-slate-400 opacity-70'} text-xs font-extrabold px-3 py-1.5 rounded-lg cursor-pointer" data-id="${item.id}" ${canAfford ? '' : 'disabled'}>
+                                    ${canAfford ? '🛒 購入する' : 'PT不足'}
+                                   </button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            shopItemsContainer.querySelectorAll('.buy-shop-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    const item = HERO_SHOP_ITEMS.find(i => i.id === id);
+                    if (!item || ownedItems.includes(id)) return;
+                    if (userPoints < item.price) {
+                        showToast('ポイントが足りません！4択クイズでPTをためよう。');
+                        return;
+                    }
+                    userPoints -= item.price;
+                    ownedItems.push(id);
+                    saveOwnedItems();
+                    renderShopItems();
+                    showToast(`🎁 「${item.name}」を獲得しました！コレクション棚に飾られました。`);
+                });
+            });
+        }
+
+        // ============================================================
+        // 11. DISPLAY SHELF MODAL
+        // ============================================================
+        let inspectedItemId = null;
+
+        openShelfBtn.addEventListener('click', () => {
+            shelfModal.classList.remove('hidden');
+            inspectedItemId = null;
+            shelfInspectCard.classList.add('hidden');
+            renderDisplayShelf();
+        });
+
+        closeShelfBtn.addEventListener('click', () => {
+            shelfModal.classList.add('hidden');
+        });
+
+        shelfModal.addEventListener('click', (e) => {
+            if (e.target === shelfModal) {
+                shelfModal.classList.add('hidden');
+            }
+        });
+
+        jumpToShopFromShelfBtn.addEventListener('click', () => {
+            shelfModal.classList.add('hidden');
+            shopModal.classList.remove('hidden');
+            updatePointsUI();
+            renderShopItems();
+        });
+
+        function renderDisplayShelf() {
+            updateShelfUI();
+            const displayedItems = HERO_SHOP_ITEMS.filter(item => ownedItems.includes(item.id));
+
+            if (displayedItems.length === 0) {
+                shelfItemsContainer.innerHTML = `
+                    <div class="sm:col-span-2 comic-card p-8 bg-white text-center text-slate-500">
+                        <div class="text-4xl mb-2">🏆</div>
+                        <p class="font-extrabold text-sm text-slate-800">まだ飾られているアイテムがありません</p>
+                        <p class="text-xs mt-1">4択クイズでポイントをためて、ヒーローショップでグッズを手に入れましょう！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            shelfItemsContainer.innerHTML = displayedItems.map(item => {
+                const isSelected = inspectedItemId === item.id;
+                return `
+                    <button type="button" class="shelf-slot-btn comic-card p-4 text-left flex flex-col justify-between gap-2.5 cursor-pointer transition-transform ${isSelected ? 'bg-purple-100 ring-4 ring-purple-400' : 'bg-white hover:bg-purple-50/60'}" data-id="${item.id}">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="text-[11px] font-extrabold bg-purple-600 text-white px-2 py-0.5 rounded">${item.badge}</span>
+                                <span class="text-xs font-bold text-slate-500">${item.category}</span>
+                            </div>
+                            <h4 class="font-extrabold text-base text-slate-900">${item.name}</h4>
+                            <p class="text-xs text-slate-600 mt-1 line-clamp-2">${item.desc}</p>
+                        </div>
+                        <div class="pt-2 border-b-4 border-amber-800/70 pb-1.5 flex items-center justify-between text-xs font-extrabold text-purple-800">
+                            <span>✨ ディスプレイ中</span>
+                            <span>詳細を見る →</span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            shelfItemsContainer.querySelectorAll('.shelf-slot-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.getAttribute('data-id');
+                    inspectedItemId = id;
+                    renderDisplayShelf();
+                    renderInspectedItem(id);
+                });
+            });
+        }
+
+        function renderInspectedItem(id) {
+            const item = HERO_SHOP_ITEMS.find(i => i.id === id);
+            if (!item) return;
+            shelfInspectCard.classList.remove('hidden');
+            shelfInspectCard.innerHTML = `
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <span class="text-[11px] font-extrabold bg-slate-900 text-yellow-300 px-2 py-0.5 rounded">${item.badge}</span>
+                        <h5 class="font-extrabold text-lg text-slate-900 mt-1.5">${item.name}</h5>
+                        <p class="text-xs font-bold text-purple-700 mt-0.5">カテゴリー: ${item.category}（交換レート: ${item.price} PT）</p>
+                        <p class="text-sm text-slate-700 mt-2 leading-relaxed">${item.desc}</p>
+                    </div>
+                    <button id="closeInspectBtn" type="button" class="text-slate-400 hover:text-slate-900 font-bold text-sm cursor-pointer">✕</button>
+                </div>
+            `;
+            document.getElementById('closeInspectBtn').addEventListener('click', () => {
+                inspectedItemId = null;
+                shelfInspectCard.classList.add('hidden');
+                renderDisplayShelf();
+            });
+        }
+
+        // Initial render
+        updateWordbookCount();
+        updatePointsUI();
+        updateShelfUI();
+        renderPage();
+    </script>
+</body>
+</html>
